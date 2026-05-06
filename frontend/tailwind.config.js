@@ -31,6 +31,8 @@ export default {
           secondary: 'var(--text-secondary)',
           muted:     'var(--text-muted)',
         },
+        'hover-surface': 'var(--hover-bg)',
+        'hover-surface-md': 'var(--hover-bg-md)',
         violet: '#8b5cf6',
         emerald: {
           DEFAULT: '#10b981',

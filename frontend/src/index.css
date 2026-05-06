@@ -36,25 +36,61 @@ html.dark, html:not(.light) {
   --text-secondary: #8b8ba8;
   --text-muted:     #4a4a6a;
 
+  /* Surface vars for inline styles */
+  --s-nav:    rgba(4,4,10,0.88);
+  --s-card:   rgba(14,14,26,0.85);
+  --s-dark:   rgba(8,8,15,0.65);
+  --s-header: rgba(14,14,26,0.95);
+  --s-row-alt:rgba(14,14,26,0.45);
+  --s-modal:  rgba(14,14,26,0.98);
+  --s-input:  rgba(20,20,32,0.9);
+
+  --b-1: rgba(255,255,255,0.06);
+  --b-2: rgba(255,255,255,0.08);
+  --b-3: rgba(255,255,255,0.10);
+  --b-4: rgba(255,255,255,0.05);
+  --b-5: rgba(255,255,255,0.04);
+
+  --hover-bg: rgba(255,255,255,0.04);
+  --hover-bg-md: rgba(255,255,255,0.06);
+
   color-scheme: dark;
 }
 
 /* ── Light theme ────────────────────────────────────────────────────────── */
 html.light {
-  --bg-base:      #f4f4fb;
-  --bg-surface:   #eeeef8;
+  --bg-base:      #f2f2f9;
+  --bg-surface:   #eaeaf4;
   --bg-elevated:  #ffffff;
-  --bg-overlay:   #e8e8f4;
+  --bg-overlay:   #e4e4f0;
 
-  --border-subtle:  #e0e0f0;
-  --border-default: #ccccec;
-  --border-strong:  #b0b0d8;
+  --border-subtle:  #dcdcee;
+  --border-default: #c8c8e4;
+  --border-strong:  #adadd4;
 
   --text-primary:   #0f0f1a;
   --text-secondary: #4a4a6a;
-  --text-muted:     #8b8ba8;
+  --text-muted:     #8080a8;
 
   --accent-muted: rgba(99,102,241,0.10);
+
+  /* Surface vars for inline styles */
+  --s-nav:    rgba(242,242,249,0.92);
+  --s-card:   rgba(255,255,255,0.92);
+  --s-dark:   rgba(234,234,244,0.85);
+  --s-header: rgba(240,240,252,0.98);
+  --s-row-alt:rgba(248,248,255,0.7);
+  --s-modal:  rgba(255,255,255,0.99);
+  --s-input:  rgba(255,255,255,0.9);
+
+  --b-1: rgba(0,0,0,0.07);
+  --b-2: rgba(0,0,0,0.09);
+  --b-3: rgba(0,0,0,0.12);
+  --b-4: rgba(0,0,0,0.05);
+  --b-5: rgba(0,0,0,0.04);
+
+  --hover-bg: rgba(0,0,0,0.03);
+  --hover-bg-md: rgba(0,0,0,0.05);
 
   color-scheme: light;
 }

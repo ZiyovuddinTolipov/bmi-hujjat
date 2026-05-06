@@ -168,8 +168,8 @@ export function ShareDownload() {
         <div
           className="rounded-2xl overflow-hidden shadow-modal animate-slide-up"
           style={{
-            background: 'rgba(8, 8, 15, 0.95)',
-            border: '1px solid rgba(255,255,255,0.07)',
+            background: 'var(--s-modal)',
+            border: '1px solid var(--b-1)',
             backdropFilter: 'blur(20px)',
           }}
         >

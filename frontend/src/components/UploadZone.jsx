@@ -234,7 +234,7 @@ export function UploadZone({ onUploadComplete, userPassword }) {
         style={{
           background: isDragActive
             ? 'rgba(99,102,241,0.06)'
-            : 'rgba(8, 8, 15, 0.6)',
+            : 'var(--s-dark)',
         }}
       >
         <input {...getInputProps()} />

@@ -85,8 +85,8 @@ function FeatureCard({ icon: Icon, color, title, desc }) {
     <div
       className="rounded-2xl p-6 group hover:scale-[1.02] transition-all duration-300"
       style={{
-        background: 'rgba(14,14,26,0.8)',
-        border: '1px solid rgba(255,255,255,0.06)',
+        background: 'var(--s-card)',
+        border: '1px solid var(--b-1)',
       }}
     >
       <div
@@ -110,8 +110,8 @@ export function Landing() {
         className="sticky top-0 z-40 flex items-center justify-between px-6 lg:px-12 h-16"
         style={{
           backdropFilter: 'blur(20px)',
-          background: 'rgba(4,4,10,0.85)',
-          borderBottom: '1px solid rgba(255,255,255,0.05)',
+          background: 'var(--s-nav)',
+          borderBottom: '1px solid var(--b-4)',
         }}
       >
         <div className="flex items-center gap-3">
@@ -177,7 +177,7 @@ export function Landing() {
           <Link
             to="/login"
             className="flex items-center gap-2 px-6 py-3 rounded-xl text-text-secondary hover:text-text-primary transition-colors"
-            style={{ border: '1px solid rgba(255,255,255,0.08)' }}
+            style={{ border: '1px solid var(--b-2)' }}
           >
             Akkauntga kirish
           </Link>
@@ -212,7 +212,7 @@ export function Landing() {
             <div
               key={num}
               className="flex gap-5 p-6 rounded-2xl"
-              style={{ background: 'rgba(14,14,26,0.8)', border: '1px solid rgba(255,255,255,0.06)' }}
+              style={{ background: 'var(--s-card)', border: '1px solid var(--b-1)' }}
             >
               <div className="shrink-0">
                 <div
@@ -250,7 +250,7 @@ export function Landing() {
                 <ArrowRight key={i} className="w-4 h-4 text-border-strong" />
               ) : (
                 <div key={i} className={`flex items-center gap-2 px-3 py-2 rounded-xl ${item.color}`}
-                  style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
+                  style={{ background: 'var(--hover-bg)', border: '1px solid var(--b-1)' }}>
                   <item.icon className="w-4 h-4" />
                   <span className="text-xs font-medium">{item.label}</span>
                 </div>
@@ -264,7 +264,7 @@ export function Landing() {
       </section>
 
       {/* ── Features ──────────────────────────────────────────────────────── */}
-      <section className="px-6 lg:px-12 py-20" style={{ background: 'rgba(8,8,15,0.6)' }}>
+      <section className="px-6 lg:px-12 py-20" style={{ background: 'var(--s-dark)' }}>
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-14">
             <p className="text-xs font-semibold text-accent-light uppercase tracking-widest mb-3">Xavfsizlik</p>
@@ -288,11 +288,11 @@ export function Landing() {
         </div>
         <div
           className="rounded-2xl overflow-hidden"
-          style={{ border: '1px solid rgba(255,255,255,0.06)' }}
+          style={{ border: '1px solid var(--b-1)' }}
         >
           <div
             className="grid grid-cols-3 px-6 py-4"
-            style={{ background: 'rgba(14,14,26,0.9)', borderBottom: '1px solid rgba(255,255,255,0.06)' }}
+            style={{ background: 'var(--s-header)', borderBottom: '1px solid var(--b-1)' }}
           >
             <span className="text-sm font-semibold text-text-muted">Imkoniyat</span>
             <span className="text-sm font-bold text-accent-light text-center">Fayllar</span>
@@ -303,8 +303,8 @@ export function Landing() {
               key={feature}
               className="grid grid-cols-3 px-6 py-4"
               style={{
-                borderBottom: i < COMPARISON.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
-                background: i % 2 === 0 ? 'rgba(8,8,15,0.6)' : 'rgba(14,14,26,0.4)',
+                borderBottom: i < COMPARISON.length - 1 ? '1px solid var(--b-5)' : 'none',
+                background: i % 2 === 0 ? 'var(--s-dark)' : 'var(--s-row-alt)',
               }}
             >
               <span className="text-sm text-text-secondary">{feature}</span>
@@ -361,7 +361,7 @@ export function Landing() {
       {/* ── Footer ────────────────────────────────────────────────────────── */}
       <footer
         className="px-6 lg:px-12 py-8 flex flex-col sm:flex-row items-center justify-between gap-4"
-        style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}
+        style={{ borderTop: '1px solid var(--b-4)' }}
       >
         <div className="flex items-center gap-3">
           <div

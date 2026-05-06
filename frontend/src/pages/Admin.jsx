@@ -28,7 +28,7 @@ const ACTION_CONFIG = {
 function StatCard({ icon: Icon, label, value, color }) {
   return (
     <div className="rounded-2xl p-5 flex items-center gap-4"
-      style={{ background: 'rgba(14,14,26,0.8)', border: '1px solid rgba(255,255,255,0.06)' }}>
+      style={{ background: 'var(--s-card)', border: '1px solid var(--b-1)' }}>
       <div className="w-12 h-12 rounded-xl flex items-center justify-center shrink-0"
         style={{ background: `rgba(${color},0.15)` }}>
         <Icon className="w-6 h-6" style={{ color: `rgb(${color})` }} />
@@ -141,10 +141,10 @@ function UsersTab({ onStatsRefresh }) {
   return (
     <div>
       <p className="text-xs text-text-muted mb-4">Jami: {total} ta foydalanuvchi</p>
-      <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.06)' }}>
+      <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid var(--b-1)' }}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[780px]">
-            <thead style={{ background: 'rgba(14,14,26,0.9)' }}>
+            <thead style={{ background: 'var(--s-header)' }}>
               <tr>
                 {['Email', 'Holat', 'Fayllar', 'Ishlatilgan', 'Limit', 'Amallar'].map((h) => (
                   <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-text-muted uppercase tracking-wider">{h}</th>
@@ -156,7 +156,7 @@ function UsersTab({ onStatsRefresh }) {
                 const pct = u.storageLimit > 0 ? Math.min((u.storageUsed / u.storageLimit) * 100, 100) : 0;
                 return (
                   <tr key={u._id} className="border-t border-border-subtle hover:bg-white/[0.02] transition-colors"
-                    style={{ background: i % 2 === 0 ? 'rgba(8,8,15,0.6)' : 'rgba(14,14,26,0.4)' }}>
+                    style={{ background: i % 2 === 0 ? 'var(--s-dark)' : 'var(--s-row-alt)' }}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2">
                         <div className="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white shrink-0"
@@ -226,7 +226,7 @@ function UsersTab({ onStatsRefresh }) {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
           <div className="w-full max-w-md rounded-2xl p-6 space-y-4"
-            style={{ background: 'rgba(14,14,26,0.98)', border: '1px solid rgba(255,255,255,0.1)' }}>
+            style={{ background: 'var(--s-modal)', border: '1px solid var(--b-3)' }}>
             <div className="flex items-center justify-between">
               <h3 className="text-base font-semibold text-text-primary">Email yuborish</h3>
               <button onClick={() => setEmailModal(null)} className="p-1 text-text-muted hover:text-text-primary">
@@ -294,10 +294,10 @@ function FilesTab({ onStatsRefresh }) {
   return (
     <div>
       <p className="text-xs text-text-muted mb-4">Jami: {total} ta fayl (shifrlangan — nomlar ko'rinmaydi)</p>
-      <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.06)' }}>
+      <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid var(--b-1)' }}>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[600px]">
-            <thead style={{ background: 'rgba(14,14,26,0.9)' }}>
+            <thead style={{ background: 'var(--s-header)' }}>
               <tr>
                 {['Egasi', 'Hajmi', 'Sana', 'Amallar'].map((h) => (
                   <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-text-muted uppercase tracking-wider">{h}</th>
@@ -307,7 +307,7 @@ function FilesTab({ onStatsRefresh }) {
             <tbody>
               {files.map((f, i) => (
                 <tr key={f._id} className="border-t border-border-subtle hover:bg-white/[0.02] transition-colors"
-                  style={{ background: i % 2 === 0 ? 'rgba(8,8,15,0.6)' : 'rgba(14,14,26,0.4)' }}>
+                  style={{ background: i % 2 === 0 ? 'var(--s-dark)' : 'var(--s-row-alt)' }}>
                   <td className="px-4 py-3 text-sm text-text-secondary">{f.userId?.email || '—'}</td>
                   <td className="px-4 py-3 text-sm text-text-secondary">{formatBytes(f.fileSize)}</td>
                   <td className="px-4 py-3 text-xs text-text-muted">{new Date(f.createdAt).toLocaleString('uz-UZ')}</td>
@@ -370,7 +370,7 @@ function ActivityTab() {
           const Icon = cfg.icon;
           return (
             <div key={log._id} className="flex items-center gap-3 px-4 py-3 rounded-xl"
-              style={{ background: 'rgba(14,14,26,0.8)', border: '1px solid rgba(255,255,255,0.05)' }}>
+              style={{ background: 'var(--s-card)', border: '1px solid var(--b-4)' }}>
               <div className={clsx('w-8 h-8 rounded-lg flex items-center justify-center shrink-0', cfg.bg)}>
                 <Icon className={clsx('w-4 h-4', cfg.color)} />
               </div>
@@ -489,7 +489,7 @@ function SystemTab() {
           { icon: Database, label: 'Email sozlash', value: status.emailConfigured ? 'Sozlangan' : 'Sozlanmagan', color: status.emailConfigured ? '16,185,129' : '244,63,94' },
         ].map(({ icon: Icon, label, value, color }) => (
           <div key={label} className="rounded-2xl p-4 flex items-center gap-3"
-            style={{ background: 'rgba(14,14,26,0.8)', border: '1px solid rgba(255,255,255,0.06)' }}>
+            style={{ background: 'var(--s-card)', border: '1px solid var(--b-1)' }}>
             <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
               style={{ background: `rgba(${color},0.15)` }}>
               <Icon className="w-4 h-4" style={{ color: `rgb(${color})` }} />
@@ -504,7 +504,7 @@ function SystemTab() {
 
       {/* RAM */}
       <div className="rounded-2xl p-5 space-y-3"
-        style={{ background: 'rgba(14,14,26,0.8)', border: '1px solid rgba(255,255,255,0.06)' }}>
+        style={{ background: 'var(--s-card)', border: '1px solid var(--b-1)' }}>
         <div className="flex justify-between items-center">
           <p className="text-sm font-medium text-text-primary">RAM xotira</p>
           <span className="text-xs text-text-muted">{memPct}%</span>
@@ -519,7 +519,7 @@ function SystemTab() {
       {/* Disk */}
       {status.disk && (
         <div className="rounded-2xl p-5 space-y-3"
-          style={{ background: 'rgba(14,14,26,0.8)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          style={{ background: 'var(--s-card)', border: '1px solid var(--b-1)' }}>
           <div className="flex justify-between items-center">
             <p className="text-sm font-medium text-text-primary">Disk xotira</p>
             <span className="text-xs text-text-muted">{diskPct}%</span>
@@ -577,7 +577,7 @@ function SettingsTab() {
   return (
     <div className="max-w-xl space-y-6">
       <div className="rounded-2xl p-6 space-y-5"
-        style={{ background: 'rgba(14,14,26,0.8)', border: '1px solid rgba(255,255,255,0.06)' }}>
+        style={{ background: 'var(--s-card)', border: '1px solid var(--b-1)' }}>
         <h3 className="text-base font-semibold text-text-primary">Global sozlamalar</h3>
 
         <div className="space-y-1.5">
@@ -633,7 +633,7 @@ function Spinner() {
 function Pagination({ page, pages, total, onPage }) {
   return (
     <div className="flex items-center justify-between px-4 py-3"
-      style={{ borderTop: '1px solid rgba(255,255,255,0.06)', background: 'rgba(14,14,26,0.9)' }}>
+      style={{ borderTop: '1px solid var(--b-1)', background: 'var(--s-header)' }}>
       <p className="text-xs text-text-muted">Jami: {total} ta</p>
       <div className="flex items-center gap-2">
         <button onClick={() => onPage(page - 1)} disabled={page <= 1}
@@ -704,7 +704,7 @@ export function Admin() {
 
         {/* Tabs */}
         <div className="flex gap-1 mb-6 p-1 rounded-xl flex-wrap"
-          style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          style={{ background: 'var(--hover-bg)', border: '1px solid var(--b-1)' }}>
           {TABS.map(({ key, label, icon: Icon }) => (
             <button key={key} onClick={() => setTab(key)}
               className={clsx('flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150',

@@ -190,7 +190,7 @@ export function Login() {
           <div
             className={clsx(
               'rounded-2xl p-6',
-              'bg-bg-elevated border border-border-subtle',
+              'bg-bg-elevated border border-border-subtle shadow-card',
               'shadow-card',
               shake && 'animate-shake'
             )}

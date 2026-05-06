@@ -8,7 +8,9 @@
       "PowerShell(curl *)",
       "PowerShell(railway status *)",
       "PowerShell($body = '{\"email\":\"admin@fayllar.uz\",\"password\":\"Admin@2026!\"}'; $login = Invoke-RestMethod -Uri \"https://fayllar-production.up.railway.app/api/auth/login\" -Method Post -Body $body -ContentType \"application/json\"; $token = $login.accessToken; Write-Output \"isAdmin: $\\($login.user.isAdmin\\)\"; $stats = Invoke-RestMethod -Uri \"https://fayllar-production.up.railway.app/api/admin/stats\" -Method Get -Headers @{Authorization=\"Bearer $token\"}; $stats)",
-      "PowerShell($body = '{\"email\":\"admin@fayllar.uz\",\"password\":\"Admin@2026!\"}'; $r = Invoke-RestMethod -Uri \"https://fayllar-production.up.railway.app/api/auth/login\" -Method Post -Body $body -ContentType \"application/json\" -TimeoutSec 15; $r.user | ConvertTo-Json)"
+      "PowerShell($body = '{\"email\":\"admin@fayllar.uz\",\"password\":\"Admin@2026!\"}'; $r = Invoke-RestMethod -Uri \"https://fayllar-production.up.railway.app/api/auth/login\" -Method Post -Body $body -ContentType \"application/json\" -TimeoutSec 15; $r.user | ConvertTo-Json)",
+      "PowerShell($code = \\(Invoke-WebRequest \"https://fayllar-frontend-production.up.railway.app/\" -TimeoutSec 15 -UseBasicParsing\\).StatusCode; Write-Output \"Frontend: $code\")",
+      "PowerShell($fe = \\(Invoke-WebRequest \"https://fayllar-frontend-production.up.railway.app/\" -TimeoutSec 10 -UseBasicParsing\\).Content; if \\($fe -match \"ThemeToggle|theme\"\\) { \"Theme: topildi\" } else { \"Theme: topilmadi\" }; $be = Invoke-RestMethod \"https://fayllar-production.up.railway.app/health\" -TimeoutSec 10; \"Backend: $\\($be.status\\) | uptime: $\\([math]::Round\\($be.uptime\\)\\)s\")"
     ]
   }
 }

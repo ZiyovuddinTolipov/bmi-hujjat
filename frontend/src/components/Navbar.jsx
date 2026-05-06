@@ -56,8 +56,8 @@ export function Navbar() {
       style={{
         backdropFilter: 'blur(20px) saturate(180%)',
         WebkitBackdropFilter: 'blur(20px) saturate(180%)',
-        background: 'rgba(4, 4, 10, 0.85)',
-        borderBottom: '1px solid rgba(255,255,255,0.05)',
+        background: 'var(--s-nav)',
+        borderBottom: '1px solid var(--b-4)',
       }}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -112,7 +112,7 @@ export function Navbar() {
                   'flex items-center gap-2.5 px-3 py-2 rounded-xl transition-all duration-150',
                   menuOpen
                     ? 'bg-white/[0.06] border border-border-default'
-                    : 'hover:bg-white/[0.04] border border-transparent'
+                    : 'hover:bg-hover-surface border border-transparent'
                 )}
               >
                 {/* Avatar */}
@@ -138,8 +138,8 @@ export function Navbar() {
                 <div
                   className="absolute right-0 top-full mt-2 w-60 rounded-2xl shadow-modal animate-scale-in overflow-hidden"
                   style={{
-                    background: 'rgba(14, 14, 26, 0.97)',
-                    border: '1px solid rgba(255,255,255,0.08)',
+                    background: 'var(--s-modal)',
+                    border: '1px solid var(--b-2)',
                     backdropFilter: 'blur(20px)',
                   }}
                 >
@@ -193,7 +193,7 @@ export function Navbar() {
                         'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150',
                         location.pathname === '/dashboard'
                           ? 'text-accent bg-accent-muted'
-                          : 'text-text-secondary hover:text-text-primary hover:bg-white/[0.04]'
+                          : 'text-text-secondary hover:text-text-primary hover:bg-hover-surface'
                       )}
                     >
                       <LayoutDashboard className="w-4 h-4" />
@@ -206,7 +206,7 @@ export function Navbar() {
                         'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150',
                         location.pathname === '/settings'
                           ? 'text-accent bg-accent-muted'
-                          : 'text-text-secondary hover:text-text-primary hover:bg-white/[0.04]'
+                          : 'text-text-secondary hover:text-text-primary hover:bg-hover-surface'
                       )}
                     >
                       <Settings className="w-4 h-4" />
@@ -221,7 +221,7 @@ export function Navbar() {
                           'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150',
                           location.pathname === '/admin'
                             ? 'text-accent bg-accent-muted'
-                            : 'text-text-secondary hover:text-text-primary hover:bg-white/[0.04]'
+                            : 'text-text-secondary hover:text-text-primary hover:bg-hover-surface'
                         )}
                       >
                         <ShieldCheck className="w-4 h-4" />
