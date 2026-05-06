@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Plan = require('../models/Plan');
 const SystemSettings = require('../models/SystemSettings');
 const ActivityLog = require('../models/ActivityLog');
 const { generateTokens } = require('../middleware/auth');
@@ -16,15 +17,19 @@ const register = async (req, res) => {
       return res.status(409).json({ error: 'Email already registered' });
     }
 
-    const [passwordHash, settings] = await Promise.all([
+    const [passwordHash, freePlan] = await Promise.all([
       bcrypt.hash(password, BCRYPT_ROUNDS),
-      SystemSettings.getGlobal(),
+      Plan.findOne({ name: 'free' }),
     ]);
+
+    const storageLimit = freePlan ? freePlan.storageLimit : 5 * 1024 * 1024 * 1024;
 
     const user = new User({
       email,
       passwordHash,
-      storageLimit: settings.defaultStorageLimit,
+      storageLimit,
+      planId: freePlan?._id || null,
+      planName: 'free',
     });
 
     await user.save();
@@ -42,6 +47,7 @@ const register = async (req, res) => {
         storageUsed: user.storageUsed,
         storageLimit: user.storageLimit,
         isAdmin: user.isAdmin,
+        planName: user.planName,
         createdAt: user.createdAt,
       },
       accessToken,
@@ -81,6 +87,7 @@ const login = async (req, res) => {
         storageUsed: user.storageUsed,
         storageLimit: user.storageLimit,
         isAdmin: user.isAdmin,
+        planName: user.planName,
         createdAt: user.createdAt,
         lastLoginAt: new Date(),
       },
@@ -162,6 +169,7 @@ const getMe = async (req, res) => {
         storageUsed: user.storageUsed,
         storageLimit: user.storageLimit,
         isAdmin: user.isAdmin,
+        planName: user.planName,
         createdAt: user.createdAt,
         lastLoginAt: user.lastLoginAt,
       },

@@ -127,4 +127,14 @@ export const shareApi = {
     }),
 };
 
+// Plans API
+export const plansApi = {
+  getPlans: () => axios.get(`${API_URL}/api/plans`),
+  adminGetPlans: () => api.get('/api/admin/plans'),
+  adminCreatePlan: (data) => api.post('/api/admin/plans', data),
+  adminUpdatePlan: (id, data) => api.patch(`/api/admin/plans/${id}`, data),
+  adminDeletePlan: (id) => api.delete(`/api/admin/plans/${id}`),
+  assignPlan: (userId, planId) => api.patch(`/api/admin/users/${userId}/plan`, { planId }),
+};
+
 export default api;

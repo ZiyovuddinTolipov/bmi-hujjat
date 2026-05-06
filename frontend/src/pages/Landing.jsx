@@ -1,9 +1,12 @@
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Shield, Lock, Eye, EyeOff, Key, Server, Zap,
   Upload, Download, Share2, CheckCircle, ArrowRight,
-  Globe, Database, Cpu, FileText, Users
+  Globe, Database, Cpu, FileText, Users, Check,
 } from 'lucide-react';
+import { plansApi } from '../lib/api';
+import { formatBytes } from '../lib/crypto';
 
 const STEPS = [
   {
@@ -77,8 +80,75 @@ const COMPARISON = [
   { feature: 'Kalit faqat foydalanuvchida', us: true, others: false },
   { feature: 'Brauzerda shifrlash', us: true, others: false },
   { feature: 'Xavfsiz ulashish', us: true, others: true },
-  { feature: 'Bepul saqlash (10 GB)', us: true, others: true },
+  { feature: 'Bepul saqlash (5 GB)', us: true, others: true },
 ];
+
+const PLAN_COLORS = {
+  free: { accent: '99,102,241', border: 'rgba(99,102,241,0.2)', glow: 'rgba(99,102,241,0.15)' },
+  pro:  { accent: '139,92,246', border: 'rgba(139,92,246,0.4)', glow: 'rgba(139,92,246,0.2)' },
+  business: { accent: '16,185,129', border: 'rgba(16,185,129,0.3)', glow: 'rgba(16,185,129,0.1)' },
+};
+
+function PlanCard({ plan, popular }) {
+  const colors = PLAN_COLORS[plan.name] || PLAN_COLORS.free;
+  return (
+    <div
+      className="relative rounded-2xl p-7 flex flex-col transition-all duration-300 hover:scale-[1.02]"
+      style={{
+        background: popular
+          ? `linear-gradient(135deg, rgba(${colors.accent},0.12), rgba(${colors.accent},0.06))`
+          : 'var(--s-card)',
+        border: `1px solid ${colors.border}`,
+        boxShadow: popular ? `0 0 40px ${colors.glow}` : 'none',
+      }}
+    >
+      {plan.badge && (
+        <div
+          className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full text-xs font-bold text-white"
+          style={{ background: `linear-gradient(135deg, rgb(${colors.accent}), rgba(${colors.accent},0.7))` }}
+        >
+          {plan.badge}
+        </div>
+      )}
+      <p className="text-xs font-semibold uppercase tracking-widest mb-2" style={{ color: `rgb(${colors.accent})` }}>
+        {plan.displayName}
+      </p>
+      <div className="flex items-baseline gap-1 mb-1">
+        {plan.price === 0 ? (
+          <span className="text-4xl font-bold text-text-primary">Bepul</span>
+        ) : (
+          <>
+            <span className="text-4xl font-bold text-text-primary">${plan.price}</span>
+            <span className="text-text-muted text-sm">/oy</span>
+          </>
+        )}
+      </div>
+      <p className="text-xs text-text-muted mb-6">{formatBytes(plan.storageLimit)} xotira</p>
+      <ul className="space-y-2.5 flex-1 mb-7">
+        {plan.features.map((f) => (
+          <li key={f} className="flex items-center gap-2.5">
+            <div className="w-4 h-4 rounded-full flex items-center justify-center shrink-0"
+              style={{ background: `rgba(${colors.accent},0.15)` }}>
+              <Check className="w-2.5 h-2.5" style={{ color: `rgb(${colors.accent})` }} />
+            </div>
+            <span className="text-sm text-text-secondary">{f}</span>
+          </li>
+        ))}
+      </ul>
+      <Link
+        to="/register"
+        className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-semibold transition-all duration-200 hover:opacity-90"
+        style={popular
+          ? { background: `linear-gradient(135deg, rgb(${colors.accent}), rgba(${colors.accent},0.75))`, color: '#fff' }
+          : { background: 'var(--hover-bg)', color: 'var(--text-primary)', border: '1px solid var(--b-2)' }
+        }
+      >
+        {plan.price === 0 ? 'Bepul boshlash' : 'Boshlash'}
+        <ArrowRight className="w-3.5 h-3.5" />
+      </Link>
+    </div>
+  );
+}
 
 function FeatureCard({ icon: Icon, color, title, desc }) {
   return (
@@ -102,6 +172,12 @@ function FeatureCard({ icon: Icon, color, title, desc }) {
 }
 
 export function Landing() {
+  const [plans, setPlans] = useState([]);
+
+  useEffect(() => {
+    plansApi.getPlans().then((res) => setPlans(res.data.plans)).catch(() => {});
+  }, []);
+
   return (
     <div className="min-h-screen bg-bg-base overflow-x-hidden">
 
@@ -186,7 +262,7 @@ export function Landing() {
         {/* Stats */}
         <div className="flex flex-wrap items-center justify-center gap-8 mt-16">
           {[
-            { val: '10 GB', label: 'Bepul xotira' },
+            { val: '5 GB', label: 'Bepul xotira' },
             { val: 'AES-256', label: 'Shifrlash standarti' },
             { val: '0', label: 'Server ko\'rgan fayl' },
           ].map(({ val, label }) => (
@@ -325,6 +401,28 @@ export function Landing() {
         </div>
       </section>
 
+      {/* ── Pricing ───────────────────────────────────────────────────────── */}
+      {plans.length > 0 && (
+        <section className="px-6 lg:px-12 py-20" style={{ background: 'var(--s-dark)' }}>
+          <div className="max-w-5xl mx-auto">
+            <div className="text-center mb-14">
+              <p className="text-xs font-semibold text-accent-light uppercase tracking-widest mb-3">Tariflar</p>
+              <h2 className="text-3xl lg:text-4xl font-bold text-text-primary">
+                O'zingizga mos rejani tanlang
+              </h2>
+              <p className="text-text-secondary mt-4 max-w-xl mx-auto">
+                Barcha rejalarda E2E shifrlash va zero-knowledge arxitektura kiradi
+              </p>
+            </div>
+            <div className={`grid gap-6 ${plans.length === 2 ? 'md:grid-cols-2 max-w-2xl mx-auto' : 'md:grid-cols-3'}`}>
+              {plans.map((plan) => (
+                <PlanCard key={plan._id} plan={plan} popular={plan.badge === 'Mashhur'} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* ── CTA ───────────────────────────────────────────────────────────── */}
       <section className="px-6 lg:px-12 py-20">
         <div
@@ -344,7 +442,7 @@ export function Landing() {
               Bugun boshlang — bepul
             </h2>
             <p className="text-text-secondary mb-8 max-w-md mx-auto leading-relaxed">
-              10 GB bepul xotira, hech qanday kredit karta talab etilmaydi. Fayllaringiz faqat sizniki.
+              5 GB bepul xotira, hech qanday kredit karta talab etilmaydi. Fayllaringiz faqat sizniki.
             </p>
             <Link
               to="/register"

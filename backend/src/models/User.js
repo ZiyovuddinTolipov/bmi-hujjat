@@ -36,6 +36,15 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    planId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Plan',
+      default: null,
+    },
+    planName: {
+      type: String,
+      default: 'free',
+    },
     lastLoginAt: {
       type: Date,
     },

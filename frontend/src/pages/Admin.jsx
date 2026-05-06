@@ -4,11 +4,11 @@ import {
   Users, FileIcon, HardDrive, Shield, Trash2, Ban, CheckCircle,
   ChevronLeft, ChevronRight, Settings, Edit2, Check, X, Save,
   Activity, AlertTriangle, Server, Mail, Clock, Upload, Download,
-  Share2, LogOut, LogIn, Cpu, Database, RefreshCw,
+  Share2, LogOut, LogIn, Cpu, Database, RefreshCw, CreditCard, Plus,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuthStore } from '../hooks/useAuth';
-import api from '../lib/api';
+import api, { plansApi } from '../lib/api';
 import { formatBytes } from '../lib/crypto';
 import Navbar from '../components/Navbar';
 import toast from 'react-hot-toast';
@@ -349,11 +349,10 @@ function ActivityTab() {
 
   useEffect(() => { fetch(1, filter); }, [fetch, filter]);
 
-  if (loading) return <Spinner />;
-
   return (
-    <div className="space-y-4">
-      <div className="flex items-center gap-2 flex-wrap">
+    <div className="flex flex-col gap-4" style={{ height: 'calc(100vh - 280px)', minHeight: '400px' }}>
+      {/* Filter bar */}
+      <div className="flex items-center gap-2 flex-wrap shrink-0">
         {['', 'login', 'logout', 'upload', 'download', 'delete', 'share'].map((a) => (
           <button key={a} onClick={() => setFilter(a)}
             className={clsx('px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
@@ -364,35 +363,66 @@ function ActivityTab() {
         <span className="text-xs text-text-muted ml-auto">Jami: {total}</span>
       </div>
 
-      <div className="space-y-2">
-        {logs.map((log) => {
-          const cfg = ACTION_CONFIG[log.action] || ACTION_CONFIG.login;
-          const Icon = cfg.icon;
-          return (
-            <div key={log._id} className="flex items-center gap-3 px-4 py-3 rounded-xl"
-              style={{ background: 'var(--s-card)', border: '1px solid var(--b-4)' }}>
-              <div className={clsx('w-8 h-8 rounded-lg flex items-center justify-center shrink-0', cfg.bg)}>
-                <Icon className={clsx('w-4 h-4', cfg.color)} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm text-text-primary">
-                  <span className="font-medium">{log.userId?.email || 'Noma\'lum'}</span>
-                  {' '}<span className="text-text-muted">{cfg.label}</span>
-                  {log.action === 'upload' && log.meta?.fileSize && (
-                    <span className="text-text-muted"> — {formatBytes(log.meta.fileSize)}</span>
-                  )}
-                </p>
-              </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                <Clock className="w-3 h-3 text-text-muted" />
-                <span className="text-xs text-text-muted">{new Date(log.createdAt).toLocaleString('uz-UZ')}</span>
-              </div>
+      {/* Scrollable log list */}
+      <div className="flex-1 overflow-y-auto rounded-xl relative" style={{ border: '1px solid var(--b-2)' }}>
+        {loading && (
+          <div className="absolute inset-0 flex items-center justify-center z-10 rounded-xl"
+            style={{ background: 'rgba(0,0,0,0.3)', backdropFilter: 'blur(4px)' }}>
+            <div className="w-8 h-8 rounded-full border-2 border-accent/20 border-t-accent animate-spin" />
+          </div>
+        )}
+        <div className="divide-y" style={{ borderColor: 'var(--b-4)' }}>
+          {logs.length === 0 && !loading && (
+            <div className="flex flex-col items-center justify-center py-16 text-center">
+              <Activity className="w-10 h-10 text-text-muted mb-3" />
+              <p className="text-text-muted text-sm">Faollik yozuvlari topilmadi</p>
             </div>
-          );
-        })}
+          )}
+          {logs.map((log) => {
+            const cfg = ACTION_CONFIG[log.action] || ACTION_CONFIG.login;
+            const Icon = cfg.icon;
+            const date = new Date(log.createdAt);
+            const now = Date.now();
+            const diff = now - date.getTime();
+            const relTime = diff < 60000 ? 'Hozir'
+              : diff < 3600000 ? `${Math.floor(diff / 60000)} daq oldin`
+              : diff < 86400000 ? `${Math.floor(diff / 3600000)} soat oldin`
+              : date.toLocaleDateString('uz-UZ');
+
+            return (
+              <div key={log._id} className="flex items-center gap-3 px-4 py-2.5 hover:bg-white/[0.02] transition-colors">
+                <div className={clsx('w-7 h-7 rounded-lg flex items-center justify-center shrink-0', cfg.bg)}>
+                  <Icon className={clsx('w-3.5 h-3.5', cfg.color)} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm text-text-primary leading-snug">
+                    <span className="font-medium">{log.userId?.email || 'Noma\'lum'}</span>
+                    {' '}<span className="text-text-muted">{cfg.label}</span>
+                    {log.action === 'upload' && log.meta?.fileSize && (
+                      <span className="text-text-muted text-xs"> · {formatBytes(log.meta.fileSize)}</span>
+                    )}
+                    {log.meta?.fileName && (
+                      <span className="text-text-muted text-xs truncate"> · {log.meta.fileName}</span>
+                    )}
+                  </p>
+                  {log.meta?.ip && <p className="text-xs text-text-muted opacity-60">{log.meta.ip}</p>}
+                </div>
+                <div className="flex flex-col items-end gap-0.5 shrink-0">
+                  <span className="text-xs text-text-muted">{relTime}</span>
+                  <span className="text-xs text-text-muted opacity-50">{date.toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
       </div>
 
-      {pages > 1 && <Pagination page={page} pages={pages} total={total} onPage={(p) => fetch(p, filter)} />}
+      {/* Pagination outside scroll */}
+      {pages > 1 && (
+        <div className="shrink-0">
+          <Pagination page={page} pages={pages} total={total} onPage={(p) => fetch(p, filter)} />
+        </div>
+      )}
     </div>
   );
 }
@@ -625,6 +655,171 @@ function SettingsTab() {
   );
 }
 
+/* ── PLANS TAB ─────────────────────────────────────────────────────────────── */
+const PLAN_COLORS = {
+  free:     { accent: '99,102,241' },
+  pro:      { accent: '139,92,246' },
+  business: { accent: '16,185,129' },
+};
+
+function PlansTab() {
+  const [plans, setPlans] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [editModal, setEditModal] = useState(null);
+  const [form, setForm] = useState({});
+  const [saving, setSaving] = useState(false);
+
+  const load = async () => {
+    setLoading(true);
+    try {
+      const res = await plansApi.adminGetPlans();
+      setPlans(res.data.plans);
+    } catch { toast.error('Yuklab bo\'lmadi'); }
+    finally { setLoading(false); }
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const openEdit = (plan) => {
+    setForm({
+      displayName: plan.displayName,
+      storageLimit: (plan.storageLimit / GB).toFixed(1),
+      maxFileSize: (plan.maxFileSize / MB).toFixed(0),
+      price: plan.price,
+      badge: plan.badge || '',
+      isActive: plan.isActive,
+      features: plan.features.join('\n'),
+    });
+    setEditModal(plan);
+  };
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const payload = {
+        displayName: form.displayName,
+        storageLimit: Math.round(parseFloat(form.storageLimit) * GB),
+        maxFileSize: Math.round(parseInt(form.maxFileSize) * MB),
+        price: parseFloat(form.price) || 0,
+        badge: form.badge,
+        isActive: form.isActive,
+        features: form.features.split('\n').map((f) => f.trim()).filter(Boolean),
+      };
+      await plansApi.adminUpdatePlan(editModal._id, payload);
+      toast.success('Tarif saqlandi');
+      setEditModal(null);
+      load();
+    } catch (err) { toast.error(err.response?.data?.error || 'Xato'); }
+    finally { setSaving(false); }
+  };
+
+  if (loading) return <Spinner />;
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-text-muted">Tariflarni tahrirlash uchun bosing. Yangi foydalanuvchilar Free tarifga tayinlanadi.</p>
+      <div className="grid md:grid-cols-3 gap-5">
+        {plans.map((plan) => {
+          const c = PLAN_COLORS[plan.name] || PLAN_COLORS.free;
+          return (
+            <div key={plan._id} className="rounded-2xl p-5 space-y-3 relative"
+              style={{ background: 'var(--s-card)', border: `1px solid rgba(${c.accent},0.25)` }}>
+              {!plan.isActive && (
+                <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full text-xs bg-rose/10 text-rose">Nofaol</span>
+              )}
+              {plan.badge && (
+                <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full text-xs font-semibold text-white"
+                  style={{ background: `rgba(${c.accent},0.7)` }}>{plan.badge}</span>
+              )}
+              <div>
+                <p className="font-bold text-text-primary">{plan.displayName}</p>
+                <p className="text-sm text-text-muted">{plan.price === 0 ? 'Bepul' : `$${plan.price}/oy`}</p>
+              </div>
+              <div className="space-y-1 text-xs text-text-secondary">
+                <p>Xotira: <span className="text-text-primary">{formatBytes(plan.storageLimit)}</span></p>
+                <p>Max fayl: <span className="text-text-primary">{formatBytes(plan.maxFileSize)}</span></p>
+                <p>Foydalanuvchilar: <span className="text-text-primary">{plan.userCount || '—'}</span></p>
+              </div>
+              <ul className="space-y-1">
+                {plan.features.slice(0, 4).map((f) => (
+                  <li key={f} className="flex items-center gap-1.5 text-xs text-text-secondary">
+                    <Check className="w-3 h-3 shrink-0" style={{ color: `rgb(${c.accent})` }} />
+                    {f}
+                  </li>
+                ))}
+                {plan.features.length > 4 && (
+                  <li className="text-xs text-text-muted">+{plan.features.length - 4} ta imkoniyat</li>
+                )}
+              </ul>
+              <button onClick={() => openEdit(plan)}
+                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-all"
+                style={{ background: `rgba(${c.accent},0.1)`, color: `rgb(${c.accent})` }}>
+                <Edit2 className="w-3 h-3" />
+                Tahrirlash
+              </button>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Edit modal */}
+      {editModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}>
+          <div className="w-full max-w-md rounded-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+            style={{ background: 'var(--s-modal)', border: '1px solid var(--b-1)' }}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-text-primary">{editModal.displayName} — tahrirlash</h3>
+              <button onClick={() => setEditModal(null)} className="p-1 rounded-lg text-text-muted hover:bg-white/[0.06]">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {[
+              { label: 'Nomi', key: 'displayName', type: 'text' },
+              { label: 'Narx ($)', key: 'price', type: 'number' },
+              { label: 'Xotira (GB)', key: 'storageLimit', type: 'number' },
+              { label: 'Max fayl hajmi (MB)', key: 'maxFileSize', type: 'number' },
+              { label: 'Badge (bo\'sh qoldiring)', key: 'badge', type: 'text' },
+            ].map(({ label, key, type }) => (
+              <div key={key} className="space-y-1">
+                <label className="text-xs font-medium text-text-secondary">{label}</label>
+                <input type={type} value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+                  className="w-full px-3 py-2 rounded-xl bg-bg-overlay border border-border-default text-text-primary text-sm outline-none focus:border-accent" />
+              </div>
+            ))}
+
+            <div className="space-y-1">
+              <label className="text-xs font-medium text-text-secondary">Imkoniyatlar (har biri yangi qatorda)</label>
+              <textarea rows={5} value={form.features} onChange={(e) => setForm((f) => ({ ...f, features: e.target.value }))}
+                className="w-full px-3 py-2 rounded-xl bg-bg-overlay border border-border-default text-text-primary text-sm outline-none focus:border-accent resize-none" />
+            </div>
+
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input type="checkbox" checked={form.isActive} onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
+                className="w-4 h-4 rounded accent-accent" />
+              <span className="text-sm text-text-secondary">Faol</span>
+            </label>
+
+            <div className="flex gap-3 pt-2">
+              <button onClick={handleSave} disabled={saving}
+                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium text-white disabled:opacity-50"
+                style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)' }}>
+                <Save className="w-4 h-4" />
+                {saving ? 'Saqlanmoqda...' : 'Saqlash'}
+              </button>
+              <button onClick={() => setEditModal(null)}
+                className="px-4 py-2.5 rounded-xl text-sm text-text-muted hover:bg-white/[0.04]">
+                Bekor
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /* ── HELPERS ───────────────────────────────────────────────────────────────── */
 function Spinner() {
   return <div className="flex justify-center py-16"><div className="w-6 h-6 rounded-full border-2 border-accent/30 border-t-accent animate-spin" /></div>;
@@ -656,6 +851,7 @@ const TABS = [
   { key: 'files',    label: 'Fayllar',          icon: FileIcon },
   { key: 'activity', label: 'Faollik',          icon: Activity },
   { key: 'alerts',   label: 'Ogohlantirishlar', icon: AlertTriangle },
+  { key: 'plans',    label: 'Tariflar',         icon: CreditCard },
   { key: 'system',   label: 'Tizim',            icon: Server },
   { key: 'settings', label: 'Sozlamalar',       icon: Settings },
 ];
@@ -719,6 +915,7 @@ export function Admin() {
         {tab === 'files'    && <FilesTab    onStatsRefresh={fetchStats} />}
         {tab === 'activity' && <ActivityTab />}
         {tab === 'alerts'   && <AlertsTab />}
+        {tab === 'plans'    && <PlansTab />}
         {tab === 'system'   && <SystemTab />}
         {tab === 'settings' && <SettingsTab />}
       </div>

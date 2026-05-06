@@ -7,6 +7,7 @@ const {
   setUserStorageLimit, getFiles, getSettings, updateSettings,
   getActivity, getAlerts, getSystemStatus, adminDeleteFile, sendEmailToUser,
 } = require('../controllers/adminController');
+const { adminGetPlans, adminCreatePlan, adminUpdatePlan, adminDeletePlan, assignPlanToUser } = require('../controllers/planController');
 
 router.use(authenticate, requireAdmin);
 
@@ -26,5 +27,11 @@ router.get('/system', getSystemStatus);
 
 router.get('/settings', getSettings);
 router.patch('/settings', updateSettings);
+
+router.get('/plans', adminGetPlans);
+router.post('/plans', adminCreatePlan);
+router.patch('/plans/:id', adminUpdatePlan);
+router.delete('/plans/:id', adminDeletePlan);
+router.patch('/users/:userId/plan', assignPlanToUser);
 
 module.exports = router;

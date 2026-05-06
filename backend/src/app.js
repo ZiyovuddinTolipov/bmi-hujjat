@@ -12,6 +12,8 @@ const authRoutes = require('./routes/auth');
 const fileRoutes = require('./routes/files');
 const shareRoutes = require('./routes/share');
 const adminRoutes = require('./routes/admin');
+const planRoutes = require('./routes/plans');
+const { seedPlans } = require('./controllers/planController');
 
 const app = express();
 
@@ -63,6 +65,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/files', fileRoutes);
 app.use('/api/share', shareRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/plans', planRoutes);
 
 // 404 handler
 app.use((req, res) => {
@@ -96,8 +99,9 @@ const PORT = process.env.PORT || 3000;
 mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/fayllar', {
   serverSelectionTimeoutMS: 10000,
 })
-  .then(() => {
+  .then(async () => {
     console.log('Connected to MongoDB');
+    await seedPlans();
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`Server running on port ${PORT}`);
     });
