@@ -2,6 +2,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const SystemSettings = require('../models/SystemSettings');
+const ActivityLog = require('../models/ActivityLog');
 const { generateTokens } = require('../middleware/auth');
 
 const BCRYPT_ROUNDS = 12;
@@ -69,6 +70,7 @@ const login = async (req, res) => {
 
     const refreshHash = await bcrypt.hash(refreshToken, 10);
     await User.findByIdAndUpdate(user._id, { refreshToken: refreshHash, lastLoginAt: new Date() });
+    ActivityLog.log(user._id, 'login', { email: user.email }, req.ip);
 
     res.json({
       message: 'Login successful',
@@ -91,6 +93,7 @@ const login = async (req, res) => {
 
 const logout = async (req, res) => {
   try {
+    ActivityLog.log(req.userId, 'logout', {}, req.ip);
     await User.findByIdAndUpdate(req.userId, { refreshToken: null });
     res.json({ message: 'Logged out successfully' });
   } catch (err) {

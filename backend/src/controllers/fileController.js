@@ -6,6 +6,7 @@ const crypto = require('crypto');
 const { File, ShareLink } = require('../models/File');
 const User = require('../models/User');
 const SystemSettings = require('../models/SystemSettings');
+const ActivityLog = require('../models/ActivityLog');
 
 const uploadFile = async (req, res) => {
   let filePath = null;
@@ -66,10 +67,8 @@ const uploadFile = async (req, res) => {
 
     await fileDoc.save();
 
-    // Update user storage
-    await User.findByIdAndUpdate(req.userId, {
-      $inc: { storageUsed: fileSize },
-    });
+    await User.findByIdAndUpdate(req.userId, { $inc: { storageUsed: fileSize } });
+    ActivityLog.log(req.userId, 'upload', { fileId: fileDoc._id, fileSize }, req.ip);
 
     res.status(201).json({
       message: 'File uploaded successfully',
@@ -161,6 +160,7 @@ const downloadFile = async (req, res) => {
     res.setHeader('Content-Type', 'application/octet-stream');
     res.setHeader('Content-Length', file.fileSize);
 
+    ActivityLog.log(req.userId, 'download', { fileId: req.params.id }, req.ip);
     const readStream = fs.createReadStream(filePath);
     readStream.pipe(res);
   } catch (err) {
@@ -198,8 +198,8 @@ const deleteFile = async (req, res) => {
       $inc: { storageUsed: -file.fileSize },
     });
 
-    // Revoke all share links for this file
     await ShareLink.deleteMany({ fileId: file._id });
+    ActivityLog.log(req.userId, 'delete', { fileId: req.params.id, fileSize: file.fileSize }, req.ip);
 
     res.json({ message: 'File deleted successfully' });
   } catch (err) {
@@ -246,6 +246,7 @@ const createShareLink = async (req, res) => {
     });
 
     await shareLink.save();
+    ActivityLog.log(req.userId, 'share', { fileId: req.params.id, token }, req.ip);
 
     res.status(201).json({
       message: 'Share link created',

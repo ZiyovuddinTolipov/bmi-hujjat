@@ -3,6 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import {
   Users, FileIcon, HardDrive, Shield, Trash2, Ban, CheckCircle,
   ChevronLeft, ChevronRight, Settings, Edit2, Check, X, Save,
+  Activity, AlertTriangle, Server, Mail, Clock, Upload, Download,
+  Share2, LogOut, LogIn, Cpu, Database, RefreshCw,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useAuthStore } from '../hooks/useAuth';
@@ -13,6 +15,15 @@ import toast from 'react-hot-toast';
 
 const GB = 1024 * 1024 * 1024;
 const MB = 1024 * 1024;
+
+const ACTION_CONFIG = {
+  login:    { icon: LogIn,    color: 'text-emerald', bg: 'bg-emerald/10', label: 'Kirdi' },
+  logout:   { icon: LogOut,   color: 'text-text-muted', bg: 'bg-white/[0.04]', label: 'Chiqdi' },
+  upload:   { icon: Upload,   color: 'text-accent-light', bg: 'bg-accent-muted', label: 'Yukladi' },
+  download: { icon: Download, color: 'text-amber', bg: 'bg-amber/10', label: 'Yuklab oldi' },
+  delete:   { icon: Trash2,   color: 'text-rose', bg: 'bg-rose/10', label: 'O\'chirdi' },
+  share:    { icon: Share2,   color: 'text-violet-400', bg: 'bg-violet-400/10', label: 'Ulashdi' },
+};
 
 function StatCard({ icon: Icon, label, value, color }) {
   return (
@@ -46,71 +57,63 @@ function StorageLimitEditor({ userId, current, onSaved }) {
       onSaved(Math.round(bytes));
     } catch (err) {
       toast.error(err.response?.data?.error || 'Xato');
-    } finally {
-      setSaving(false);
-    }
+    } finally { setSaving(false); }
   };
 
-  if (!editing) {
-    return (
-      <button onClick={() => setEditing(true)}
-        className="flex items-center gap-1 text-xs text-text-muted hover:text-accent-light transition-colors group">
-        <span>{formatBytes(current)}</span>
-        <Edit2 className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
-      </button>
-    );
-  }
+  if (!editing) return (
+    <button onClick={() => setEditing(true)}
+      className="flex items-center gap-1 text-xs text-text-muted hover:text-accent-light transition-colors group">
+      <span>{formatBytes(current)}</span>
+      <Edit2 className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
+    </button>
+  );
 
   return (
     <div className="flex items-center gap-1">
-      <input
-        type="number" step="0.5" min="0.001"
-        value={val}
+      <input type="number" step="0.5" min="0.001" value={val}
         onChange={(e) => setVal(e.target.value)}
         className="w-16 px-2 py-0.5 text-xs rounded-lg bg-bg-overlay border border-border-default text-text-primary outline-none focus:border-accent"
-        autoFocus
-      />
+        autoFocus />
       <span className="text-xs text-text-muted">GB</span>
-      <button onClick={save} disabled={saving}
-        className="p-1 rounded text-emerald hover:bg-emerald/10 transition-colors">
+      <button onClick={save} disabled={saving} className="p-1 rounded text-emerald hover:bg-emerald/10">
         <Check className="w-3.5 h-3.5" />
       </button>
-      <button onClick={() => setEditing(false)}
-        className="p-1 rounded text-text-muted hover:bg-white/[0.04] transition-colors">
+      <button onClick={() => setEditing(false)} className="p-1 rounded text-text-muted hover:bg-white/[0.04]">
         <X className="w-3.5 h-3.5" />
       </button>
     </div>
   );
 }
 
-function UsersTab({ stats, onStatsRefresh }) {
+/* ── USERS TAB ─────────────────────────────────────────────────────────────── */
+function UsersTab({ onStatsRefresh }) {
   const [users, setUsers] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [emailModal, setEmailModal] = useState(null);
+  const [emailForm, setEmailForm] = useState({ subject: '', message: '' });
+  const [emailSending, setEmailSending] = useState(false);
 
-  const fetchUsers = useCallback(async (p = 1) => {
+  const fetch = useCallback(async (p = 1) => {
     setLoading(true);
     try {
       const res = await api.get(`/api/admin/users?page=${p}&limit=15`);
-      setUsers(res.data.users);
-      setTotal(res.data.total);
-      setPage(res.data.page);
-      setPages(res.data.pages);
+      setUsers(res.data.users); setTotal(res.data.total);
+      setPage(res.data.page); setPages(res.data.pages);
     } catch { toast.error('Yuklab bo\'lmadi'); }
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { fetchUsers(1); }, [fetchUsers]);
+  useEffect(() => { fetch(1); }, [fetch]);
 
   const handleDelete = async (id, email) => {
     if (!confirm(`"${email}" o'chirilsinmi? Barcha fayllar ham o'chadi.`)) return;
     try {
       await api.delete(`/api/admin/users/${id}`);
       toast.success('O\'chirildi');
-      fetchUsers(page);
-      onStatsRefresh();
+      fetch(page); onStatsRefresh();
     } catch (err) { toast.error(err.response?.data?.error || 'Xato'); }
   };
 
@@ -122,21 +125,28 @@ function UsersTab({ stats, onStatsRefresh }) {
     } catch (err) { toast.error(err.response?.data?.error || 'Xato'); }
   };
 
-  const handleLimitSaved = (id, newLimit) => {
-    setUsers((prev) => prev.map((u) => u._id === id ? { ...u, storageLimit: newLimit } : u));
+  const sendEmail = async () => {
+    if (!emailForm.subject || !emailForm.message) { toast.error('Subject va xabar kerak'); return; }
+    setEmailSending(true);
+    try {
+      await api.post('/api/admin/users/email', { userId: emailModal._id, ...emailForm });
+      toast.success('Email yuborildi');
+      setEmailModal(null); setEmailForm({ subject: '', message: '' });
+    } catch (err) { toast.error(err.response?.data?.error || 'Xato'); }
+    finally { setEmailSending(false); }
   };
 
-  if (loading) return <div className="flex justify-center py-16"><div className="w-6 h-6 rounded-full border-2 border-accent/30 border-t-accent animate-spin" /></div>;
+  if (loading) return <Spinner />;
 
   return (
     <div>
       <p className="text-xs text-text-muted mb-4">Jami: {total} ta foydalanuvchi</p>
       <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.06)' }}>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[700px]">
+          <table className="w-full min-w-[780px]">
             <thead style={{ background: 'rgba(14,14,26,0.9)' }}>
               <tr>
-                {['Email', 'Holat', 'Fayllar', 'Ishlatilgan', 'Limit (tahrirlash)', 'Amallar'].map((h) => (
+                {['Email', 'Holat', 'Fayllar', 'Ishlatilgan', 'Limit', 'Amallar'].map((h) => (
                   <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-text-muted uppercase tracking-wider">{h}</th>
                 ))}
               </tr>
@@ -165,7 +175,7 @@ function UsersTab({ stats, onStatsRefresh }) {
                         {u.isActive ? 'Faol' : 'Bloklangan'}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-sm text-text-secondary">{u.fileCount ?? 0} ta</td>
+                    <td className="px-4 py-3 text-sm text-text-secondary">{u.fileCount ?? 0}</td>
                     <td className="px-4 py-3">
                       <div className="space-y-1">
                         <p className="text-xs text-text-secondary">{formatBytes(u.storageUsed || 0)}</p>
@@ -176,27 +186,31 @@ function UsersTab({ stats, onStatsRefresh }) {
                       </div>
                     </td>
                     <td className="px-4 py-3">
-                      <StorageLimitEditor
-                        userId={u._id}
-                        current={u.storageLimit}
-                        onSaved={(limit) => handleLimitSaved(u._id, limit)}
-                      />
+                      <StorageLimitEditor userId={u._id} current={u.storageLimit}
+                        onSaved={(lim) => setUsers((prev) => prev.map((x) => x._id === u._id ? { ...x, storageLimit: lim } : x))} />
                     </td>
                     <td className="px-4 py-3">
-                      {!u.isAdmin && (
-                        <div className="flex items-center gap-1">
-                          <button onClick={() => handleToggle(u._id)}
-                            title={u.isActive ? 'Bloklash' : 'Faollashtirish'}
-                            className="p-1.5 rounded-lg text-text-muted hover:text-amber hover:bg-amber/10 transition-all">
-                            {u.isActive ? <Ban className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
-                          </button>
-                          <button onClick={() => handleDelete(u._id, u.email)}
-                            title="O'chirish"
-                            className="p-1.5 rounded-lg text-text-muted hover:text-rose hover:bg-rose/10 transition-all">
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      )}
+                      <div className="flex items-center gap-1">
+                        <button onClick={() => { setEmailModal(u); setEmailForm({ subject: '', message: '' }); }}
+                          title="Email yuborish"
+                          className="p-1.5 rounded-lg text-text-muted hover:text-accent-light hover:bg-accent-muted transition-all">
+                          <Mail className="w-4 h-4" />
+                        </button>
+                        {!u.isAdmin && (
+                          <>
+                            <button onClick={() => handleToggle(u._id)}
+                              title={u.isActive ? 'Bloklash' : 'Faollashtirish'}
+                              className="p-1.5 rounded-lg text-text-muted hover:text-amber hover:bg-amber/10 transition-all">
+                              {u.isActive ? <Ban className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
+                            </button>
+                            <button onClick={() => handleDelete(u._id, u.email)}
+                              title="O'chirish"
+                              className="p-1.5 rounded-lg text-text-muted hover:text-rose hover:bg-rose/10 transition-all">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 );
@@ -204,29 +218,333 @@ function UsersTab({ stats, onStatsRefresh }) {
             </tbody>
           </table>
         </div>
+        {pages > 1 && <Pagination page={page} pages={pages} total={total} onPage={fetch} />}
+      </div>
 
-        {pages > 1 && (
-          <div className="flex items-center justify-between px-4 py-3"
-            style={{ borderTop: '1px solid rgba(255,255,255,0.06)', background: 'rgba(14,14,26,0.9)' }}>
-            <p className="text-xs text-text-muted">Jami: {total} ta</p>
-            <div className="flex items-center gap-2">
-              <button onClick={() => fetchUsers(page - 1)} disabled={page <= 1}
-                className="p-1.5 rounded-lg text-text-muted hover:text-text-primary disabled:opacity-30">
-                <ChevronLeft className="w-4 h-4" />
+      {/* Email modal */}
+      {emailModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(8px)' }}>
+          <div className="w-full max-w-md rounded-2xl p-6 space-y-4"
+            style={{ background: 'rgba(14,14,26,0.98)', border: '1px solid rgba(255,255,255,0.1)' }}>
+            <div className="flex items-center justify-between">
+              <h3 className="text-base font-semibold text-text-primary">Email yuborish</h3>
+              <button onClick={() => setEmailModal(null)} className="p-1 text-text-muted hover:text-text-primary">
+                <X className="w-4 h-4" />
               </button>
-              <span className="text-xs text-text-secondary">{page} / {pages}</span>
-              <button onClick={() => fetchUsers(page + 1)} disabled={page >= pages}
-                className="p-1.5 rounded-lg text-text-muted hover:text-text-primary disabled:opacity-30">
-                <ChevronRight className="w-4 h-4" />
+            </div>
+            <p className="text-xs text-text-muted">Kimga: <span className="text-accent-light">{emailModal.email}</span></p>
+            <input type="text" placeholder="Mavzu" value={emailForm.subject}
+              onChange={(e) => setEmailForm((f) => ({ ...f, subject: e.target.value }))}
+              className="w-full px-3 py-2 rounded-xl bg-bg-overlay border border-border-default text-text-primary text-sm outline-none focus:border-accent" />
+            <textarea rows={5} placeholder="Xabar matni..." value={emailForm.message}
+              onChange={(e) => setEmailForm((f) => ({ ...f, message: e.target.value }))}
+              className="w-full px-3 py-2 rounded-xl bg-bg-overlay border border-border-default text-text-primary text-sm outline-none focus:border-accent resize-none" />
+            <div className="flex gap-2 justify-end">
+              <button onClick={() => setEmailModal(null)}
+                className="px-4 py-2 rounded-xl text-sm text-text-muted hover:text-text-primary transition-colors">
+                Bekor
+              </button>
+              <button onClick={sendEmail} disabled={emailSending}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-white disabled:opacity-50"
+                style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)' }}>
+                <Mail className="w-4 h-4" />
+                {emailSending ? 'Yuborilmoqda...' : 'Yuborish'}
               </button>
             </div>
           </div>
-        )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── FILES TAB ─────────────────────────────────────────────────────────────── */
+function FilesTab({ onStatsRefresh }) {
+  const [files, setFiles] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+
+  const fetch = useCallback(async (p = 1) => {
+    setLoading(true);
+    try {
+      const res = await api.get(`/api/admin/files?page=${p}&limit=20`);
+      setFiles(res.data.files); setTotal(res.data.total);
+      setPage(res.data.page); setPages(res.data.pages);
+    } catch { toast.error('Yuklab bo\'lmadi'); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { fetch(1); }, [fetch]);
+
+  const handleDelete = async (id) => {
+    if (!confirm('Bu faylni o\'chirasizmi?')) return;
+    try {
+      await api.delete(`/api/admin/files/${id}`);
+      toast.success('O\'chirildi');
+      setFiles((prev) => prev.filter((f) => f._id !== id));
+      onStatsRefresh();
+    } catch (err) { toast.error(err.response?.data?.error || 'Xato'); }
+  };
+
+  if (loading) return <Spinner />;
+
+  return (
+    <div>
+      <p className="text-xs text-text-muted mb-4">Jami: {total} ta fayl (shifrlangan — nomlar ko'rinmaydi)</p>
+      <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px]">
+            <thead style={{ background: 'rgba(14,14,26,0.9)' }}>
+              <tr>
+                {['Egasi', 'Hajmi', 'Sana', 'Amallar'].map((h) => (
+                  <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-text-muted uppercase tracking-wider">{h}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {files.map((f, i) => (
+                <tr key={f._id} className="border-t border-border-subtle hover:bg-white/[0.02] transition-colors"
+                  style={{ background: i % 2 === 0 ? 'rgba(8,8,15,0.6)' : 'rgba(14,14,26,0.4)' }}>
+                  <td className="px-4 py-3 text-sm text-text-secondary">{f.userId?.email || '—'}</td>
+                  <td className="px-4 py-3 text-sm text-text-secondary">{formatBytes(f.fileSize)}</td>
+                  <td className="px-4 py-3 text-xs text-text-muted">{new Date(f.createdAt).toLocaleString('uz-UZ')}</td>
+                  <td className="px-4 py-3">
+                    <button onClick={() => handleDelete(f._id)}
+                      className="p-1.5 rounded-lg text-text-muted hover:text-rose hover:bg-rose/10 transition-all">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {pages > 1 && <Pagination page={page} pages={pages} total={total} onPage={fetch} />}
       </div>
     </div>
   );
 }
 
+/* ── ACTIVITY TAB ──────────────────────────────────────────────────────────── */
+function ActivityTab() {
+  const [logs, setLogs] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [filter, setFilter] = useState('');
+
+  const fetch = useCallback(async (p = 1, action = '') => {
+    setLoading(true);
+    try {
+      const res = await api.get(`/api/admin/activity?page=${p}&limit=30${action ? `&action=${action}` : ''}`);
+      setLogs(res.data.logs); setTotal(res.data.total);
+      setPage(res.data.page); setPages(res.data.pages);
+    } catch { toast.error('Yuklab bo\'lmadi'); }
+    finally { setLoading(false); }
+  }, []);
+
+  useEffect(() => { fetch(1, filter); }, [fetch, filter]);
+
+  if (loading) return <Spinner />;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center gap-2 flex-wrap">
+        {['', 'login', 'logout', 'upload', 'download', 'delete', 'share'].map((a) => (
+          <button key={a} onClick={() => setFilter(a)}
+            className={clsx('px-3 py-1.5 rounded-lg text-xs font-medium transition-all',
+              filter === a ? 'bg-accent text-white' : 'text-text-muted hover:text-text-primary bg-white/[0.04]')}>
+            {a || 'Barchasi'}
+          </button>
+        ))}
+        <span className="text-xs text-text-muted ml-auto">Jami: {total}</span>
+      </div>
+
+      <div className="space-y-2">
+        {logs.map((log) => {
+          const cfg = ACTION_CONFIG[log.action] || ACTION_CONFIG.login;
+          const Icon = cfg.icon;
+          return (
+            <div key={log._id} className="flex items-center gap-3 px-4 py-3 rounded-xl"
+              style={{ background: 'rgba(14,14,26,0.8)', border: '1px solid rgba(255,255,255,0.05)' }}>
+              <div className={clsx('w-8 h-8 rounded-lg flex items-center justify-center shrink-0', cfg.bg)}>
+                <Icon className={clsx('w-4 h-4', cfg.color)} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm text-text-primary">
+                  <span className="font-medium">{log.userId?.email || 'Noma\'lum'}</span>
+                  {' '}<span className="text-text-muted">{cfg.label}</span>
+                  {log.action === 'upload' && log.meta?.fileSize && (
+                    <span className="text-text-muted"> — {formatBytes(log.meta.fileSize)}</span>
+                  )}
+                </p>
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Clock className="w-3 h-3 text-text-muted" />
+                <span className="text-xs text-text-muted">{new Date(log.createdAt).toLocaleString('uz-UZ')}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {pages > 1 && <Pagination page={page} pages={pages} total={total} onPage={(p) => fetch(p, filter)} />}
+    </div>
+  );
+}
+
+/* ── ALERTS TAB ────────────────────────────────────────────────────────────── */
+function AlertsTab() {
+  const [alerts, setAlerts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.get('/api/admin/alerts').then((res) => {
+      setAlerts(res.data.alerts);
+    }).catch(() => toast.error('Yuklab bo\'lmadi')).finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <Spinner />;
+
+  if (alerts.length === 0) return (
+    <div className="flex flex-col items-center justify-center py-16 text-center">
+      <CheckCircle className="w-12 h-12 text-emerald mb-4" />
+      <p className="text-text-secondary font-medium">Hech qanday ogohlantirish yo'q</p>
+      <p className="text-sm text-text-muted mt-1">Barcha foydalanuvchilarning xotirasi normal</p>
+    </div>
+  );
+
+  return (
+    <div className="space-y-3">
+      <p className="text-xs text-text-muted">{alerts.length} ta foydalanuvchi xotirasi 90%+ to'lgan</p>
+      {alerts.map(({ user, percent, type }) => (
+        <div key={user._id} className="flex items-center gap-4 px-5 py-4 rounded-2xl"
+          style={{
+            background: type === 'full' ? 'rgba(244,63,94,0.06)' : 'rgba(245,158,11,0.06)',
+            border: `1px solid ${type === 'full' ? 'rgba(244,63,94,0.2)' : 'rgba(245,158,11,0.2)'}`,
+          }}>
+          <AlertTriangle className={clsx('w-5 h-5 shrink-0', type === 'full' ? 'text-rose' : 'text-amber')} />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-text-primary">{user.email}</p>
+            <p className="text-xs text-text-muted mt-0.5">
+              {formatBytes(user.storageUsed)} / {formatBytes(user.storageLimit)}
+            </p>
+            <div className="w-48 h-1.5 bg-border-subtle rounded-full overflow-hidden mt-2">
+              <div className={clsx('h-full rounded-full', type === 'full' ? 'bg-rose' : 'bg-amber')}
+                style={{ width: `${percent}%` }} />
+            </div>
+          </div>
+          <span className={clsx('text-lg font-bold', type === 'full' ? 'text-rose' : 'text-amber')}>
+            {percent}%
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ── SYSTEM TAB ────────────────────────────────────────────────────────────── */
+function SystemTab() {
+  const [status, setStatus] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const load = () => {
+    setLoading(true);
+    api.get('/api/admin/system').then((res) => setStatus(res.data))
+      .catch(() => toast.error('Yuklab bo\'lmadi')).finally(() => setLoading(false));
+  };
+
+  useEffect(() => { load(); }, []);
+
+  const fmtUptime = (s) => {
+    const d = Math.floor(s / 86400);
+    const h = Math.floor((s % 86400) / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    return [d && `${d}k`, h && `${h}s`, `${m}d`].filter(Boolean).join(' ');
+  };
+
+  if (loading) return <Spinner />;
+
+  const memPct = Math.round((status.memUsed / status.memTotal) * 100);
+  const diskPct = status.disk ? Math.round((status.disk.used / status.disk.total) * 100) : null;
+
+  return (
+    <div className="space-y-5 max-w-2xl">
+      <div className="flex justify-end">
+        <button onClick={load} className="flex items-center gap-2 text-xs text-text-muted hover:text-text-primary transition-colors">
+          <RefreshCw className="w-3.5 h-3.5" />
+          Yangilash
+        </button>
+      </div>
+
+      <div className="grid sm:grid-cols-2 gap-4">
+        {[
+          { icon: Clock, label: 'Uptime', value: fmtUptime(status.uptime), color: '99,102,241' },
+          { icon: Server, label: 'Node.js', value: status.nodeVersion, color: '16,185,129' },
+          { icon: Cpu, label: 'CPU yadrolar', value: `${status.cpuCount} ta`, color: '245,158,11' },
+          { icon: Database, label: 'Email sozlash', value: status.emailConfigured ? 'Sozlangan' : 'Sozlanmagan', color: status.emailConfigured ? '16,185,129' : '244,63,94' },
+        ].map(({ icon: Icon, label, value, color }) => (
+          <div key={label} className="rounded-2xl p-4 flex items-center gap-3"
+            style={{ background: 'rgba(14,14,26,0.8)', border: '1px solid rgba(255,255,255,0.06)' }}>
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
+              style={{ background: `rgba(${color},0.15)` }}>
+              <Icon className="w-4 h-4" style={{ color: `rgb(${color})` }} />
+            </div>
+            <div>
+              <p className="text-xs text-text-muted">{label}</p>
+              <p className="text-sm font-semibold text-text-primary">{value}</p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* RAM */}
+      <div className="rounded-2xl p-5 space-y-3"
+        style={{ background: 'rgba(14,14,26,0.8)', border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="flex justify-between items-center">
+          <p className="text-sm font-medium text-text-primary">RAM xotira</p>
+          <span className="text-xs text-text-muted">{memPct}%</span>
+        </div>
+        <div className="w-full h-2 bg-border-subtle rounded-full overflow-hidden">
+          <div className={clsx('h-full rounded-full', memPct >= 90 ? 'bg-rose' : memPct >= 70 ? 'bg-amber' : 'bg-gradient-accent')}
+            style={{ width: `${memPct}%` }} />
+        </div>
+        <p className="text-xs text-text-muted">{formatBytes(status.memUsed)} / {formatBytes(status.memTotal)}</p>
+      </div>
+
+      {/* Disk */}
+      {status.disk && (
+        <div className="rounded-2xl p-5 space-y-3"
+          style={{ background: 'rgba(14,14,26,0.8)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          <div className="flex justify-between items-center">
+            <p className="text-sm font-medium text-text-primary">Disk xotira</p>
+            <span className="text-xs text-text-muted">{diskPct}%</span>
+          </div>
+          <div className="w-full h-2 bg-border-subtle rounded-full overflow-hidden">
+            <div className={clsx('h-full rounded-full', diskPct >= 90 ? 'bg-rose' : diskPct >= 70 ? 'bg-amber' : 'bg-gradient-accent')}
+              style={{ width: `${diskPct}%` }} />
+          </div>
+          <p className="text-xs text-text-muted">{formatBytes(status.disk.used)} / {formatBytes(status.disk.total)} — {formatBytes(status.disk.free)} bo'sh</p>
+        </div>
+      )}
+
+      {!status.emailConfigured && (
+        <div className="rounded-2xl p-4"
+          style={{ background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.2)' }}>
+          <p className="text-xs font-semibold text-amber mb-2">Email konfiguratsiyasi yo'q</p>
+          <p className="text-xs text-text-muted">Foydalanuvchilarga email yuborish uchun Railway'da quyidagi env varlarni o'rnating:</p>
+          <pre className="text-xs text-accent-light mt-2 font-mono">SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM</pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ── SETTINGS TAB ──────────────────────────────────────────────────────────── */
 function SettingsTab() {
   const [settings, setSettings] = useState(null);
   const [form, setForm] = useState({ defaultStorageLimit: '', maxFileSize: '' });
@@ -250,14 +568,11 @@ function SettingsTab() {
         maxFileSize: Math.round(parseInt(form.maxFileSize) * MB),
       });
       toast.success('Sozlamalar saqlandi');
-    } catch (err) {
-      toast.error(err.response?.data?.error || 'Xato');
-    } finally {
-      setSaving(false);
-    }
+    } catch (err) { toast.error(err.response?.data?.error || 'Xato'); }
+    finally { setSaving(false); }
   };
 
-  if (!settings) return <div className="flex justify-center py-16"><div className="w-6 h-6 rounded-full border-2 border-accent/30 border-t-accent animate-spin" /></div>;
+  if (!settings) return <Spinner />;
 
   return (
     <div className="max-w-xl space-y-6">
@@ -266,46 +581,32 @@ function SettingsTab() {
         <h3 className="text-base font-semibold text-text-primary">Global sozlamalar</h3>
 
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-text-secondary">
-            Yangi foydalanuvchilar uchun default xotira (GB)
-          </label>
+          <label className="text-sm font-medium text-text-secondary">Yangi foydalanuvchilar uchun default xotira (GB)</label>
           <p className="text-xs text-text-muted">Ro'yxatdan o'tgan yangi userlar shu limitga ega bo'ladi</p>
           <div className="flex items-center gap-2 mt-2">
-            <input
-              type="number" step="0.5" min="0.1"
-              value={form.defaultStorageLimit}
+            <input type="number" step="0.5" min="0.1" value={form.defaultStorageLimit}
               onChange={(e) => setForm((f) => ({ ...f, defaultStorageLimit: e.target.value }))}
-              className="w-32 px-3 py-2 rounded-xl bg-bg-overlay border border-border-default text-text-primary text-sm outline-none focus:border-accent transition-colors"
-            />
+              className="w-32 px-3 py-2 rounded-xl bg-bg-overlay border border-border-default text-text-primary text-sm outline-none focus:border-accent" />
             <span className="text-sm text-text-muted">GB</span>
-            <span className="text-xs text-text-muted">({form.defaultStorageLimit && !isNaN(parseFloat(form.defaultStorageLimit)) ? formatBytes(parseFloat(form.defaultStorageLimit) * GB) : '—'})</span>
           </div>
         </div>
 
         <div className="h-px bg-border-subtle" />
 
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-text-secondary">
-            Maksimal fayl hajmi (MB)
-          </label>
-          <p className="text-xs text-text-muted">Bir vaqtda yuklanishi mumkin bo'lgan eng katta fayl hajmi</p>
+          <label className="text-sm font-medium text-text-secondary">Maksimal fayl hajmi (MB)</label>
+          <p className="text-xs text-text-muted">Bir vaqtda yuklanishi mumkin bo'lgan eng katta fayl</p>
           <div className="flex items-center gap-2 mt-2">
-            <input
-              type="number" step="10" min="1"
-              value={form.maxFileSize}
+            <input type="number" step="10" min="1" value={form.maxFileSize}
               onChange={(e) => setForm((f) => ({ ...f, maxFileSize: e.target.value }))}
-              className="w-32 px-3 py-2 rounded-xl bg-bg-overlay border border-border-default text-text-primary text-sm outline-none focus:border-accent transition-colors"
-            />
+              className="w-32 px-3 py-2 rounded-xl bg-bg-overlay border border-border-default text-text-primary text-sm outline-none focus:border-accent" />
             <span className="text-sm text-text-muted">MB</span>
           </div>
         </div>
 
-        <button
-          onClick={handleSave}
-          disabled={saving}
-          className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-white transition-all duration-200 hover:opacity-90 disabled:opacity-50"
-          style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)' }}
-        >
+        <button onClick={handleSave} disabled={saving}
+          className="flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-medium text-white disabled:opacity-50"
+          style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)' }}>
           <Save className="w-4 h-4" />
           {saving ? 'Saqlanmoqda...' : 'Saqlash'}
         </button>
@@ -316,7 +617,7 @@ function SettingsTab() {
         <p className="text-xs font-semibold text-accent-light mb-2">Eslatma</p>
         <ul className="text-xs text-text-muted space-y-1">
           <li>· Default xotira faqat yangi ro'yxatdan o'tuvchilarga ta'sir qiladi</li>
-          <li>· Mavjud foydalanuvchilarni limitini Foydalanuvchilar tabidan o'zgartiring</li>
+          <li>· Mavjud foydalanuvchilar limitini Foydalanuvchilar tabidan o'zgartiring</li>
           <li>· Fayl hajmi chekovi darhol kuchga kiradi</li>
         </ul>
       </div>
@@ -324,9 +625,39 @@ function SettingsTab() {
   );
 }
 
+/* ── HELPERS ───────────────────────────────────────────────────────────────── */
+function Spinner() {
+  return <div className="flex justify-center py-16"><div className="w-6 h-6 rounded-full border-2 border-accent/30 border-t-accent animate-spin" /></div>;
+}
+
+function Pagination({ page, pages, total, onPage }) {
+  return (
+    <div className="flex items-center justify-between px-4 py-3"
+      style={{ borderTop: '1px solid rgba(255,255,255,0.06)', background: 'rgba(14,14,26,0.9)' }}>
+      <p className="text-xs text-text-muted">Jami: {total} ta</p>
+      <div className="flex items-center gap-2">
+        <button onClick={() => onPage(page - 1)} disabled={page <= 1}
+          className="p-1.5 rounded-lg text-text-muted hover:text-text-primary disabled:opacity-30">
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <span className="text-xs text-text-secondary">{page} / {pages}</span>
+        <button onClick={() => onPage(page + 1)} disabled={page >= pages}
+          className="p-1.5 rounded-lg text-text-muted hover:text-text-primary disabled:opacity-30">
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ── MAIN ──────────────────────────────────────────────────────────────────── */
 const TABS = [
-  { key: 'users', label: 'Foydalanuvchilar', icon: Users },
-  { key: 'settings', label: 'Sozlamalar', icon: Settings },
+  { key: 'users',    label: 'Foydalanuvchilar', icon: Users },
+  { key: 'files',    label: 'Fayllar',          icon: FileIcon },
+  { key: 'activity', label: 'Faollik',          icon: Activity },
+  { key: 'alerts',   label: 'Ogohlantirishlar', icon: AlertTriangle },
+  { key: 'system',   label: 'Tizim',            icon: Server },
+  { key: 'settings', label: 'Sozlamalar',       icon: Settings },
 ];
 
 export function Admin() {
@@ -335,9 +666,7 @@ export function Admin() {
   const [stats, setStats] = useState(null);
   const [tab, setTab] = useState('users');
 
-  useEffect(() => {
-    if (user && !user.isAdmin) navigate('/dashboard');
-  }, [user, navigate]);
+  useEffect(() => { if (user && !user.isAdmin) navigate('/dashboard'); }, [user, navigate]);
 
   const fetchStats = useCallback(async () => {
     try {
@@ -353,7 +682,6 @@ export function Admin() {
       <Navbar />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
-        {/* Header */}
         <div className="flex items-center gap-3 mb-8">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center"
             style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)' }}>
@@ -365,31 +693,33 @@ export function Admin() {
           </div>
         </div>
 
-        {/* Stats */}
         {stats && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <StatCard icon={Users} label="Jami foydalanuvchilar" value={stats.totalUsers} color="99,102,241" />
-            <StatCard icon={CheckCircle} label="Faol foydalanuvchilar" value={stats.activeUsers} color="16,185,129" />
-            <StatCard icon={FileIcon} label="Jami fayllar" value={stats.totalFiles} color="139,92,246" />
-            <StatCard icon={HardDrive} label="Jami xotira" value={formatBytes(stats.totalStorageUsed)} color="245,158,11" />
+            <StatCard icon={Users}     label="Jami foydalanuvchilar" value={stats.totalUsers}                  color="99,102,241" />
+            <StatCard icon={CheckCircle} label="Faol foydalanuvchilar" value={stats.activeUsers}              color="16,185,129" />
+            <StatCard icon={FileIcon}  label="Jami fayllar"           value={stats.totalFiles}                 color="139,92,246" />
+            <StatCard icon={HardDrive} label="Jami xotira"            value={formatBytes(stats.totalStorageUsed)} color="245,158,11" />
           </div>
         )}
 
         {/* Tabs */}
-        <div className="flex gap-1 mb-6 p-1 rounded-xl w-fit"
+        <div className="flex gap-1 mb-6 p-1 rounded-xl flex-wrap"
           style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.06)' }}>
           {TABS.map(({ key, label, icon: Icon }) => (
             <button key={key} onClick={() => setTab(key)}
-              className={clsx('flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-150',
+              className={clsx('flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-150',
                 tab === key ? 'bg-accent text-white' : 'text-text-muted hover:text-text-primary')}>
-              <Icon className="w-4 h-4" />
+              <Icon className="w-3.5 h-3.5" />
               {label}
             </button>
           ))}
         </div>
 
-        {/* Content */}
-        {tab === 'users' && <UsersTab stats={stats} onStatsRefresh={fetchStats} />}
+        {tab === 'users'    && <UsersTab    onStatsRefresh={fetchStats} />}
+        {tab === 'files'    && <FilesTab    onStatsRefresh={fetchStats} />}
+        {tab === 'activity' && <ActivityTab />}
+        {tab === 'alerts'   && <AlertsTab />}
+        {tab === 'system'   && <SystemTab />}
         {tab === 'settings' && <SettingsTab />}
       </div>
     </div>
