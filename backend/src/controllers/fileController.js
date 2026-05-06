@@ -5,6 +5,7 @@ const bcrypt = require('bcrypt');
 const crypto = require('crypto');
 const { File, ShareLink } = require('../models/File');
 const User = require('../models/User');
+const SystemSettings = require('../models/SystemSettings');
 
 const uploadFile = async (req, res) => {
   let filePath = null;
@@ -26,11 +27,19 @@ const uploadFile = async (req, res) => {
     filePath = req.file.path;
     const fileSize = req.file.size;
 
-    // Check storage limit
-    const user = await User.findById(req.userId);
+    const [user, settings] = await Promise.all([
+      User.findById(req.userId),
+      SystemSettings.getGlobal(),
+    ]);
+
     if (!user) {
       fs.unlinkSync(filePath);
       return res.status(404).json({ error: 'User not found' });
+    }
+
+    if (fileSize > settings.maxFileSize) {
+      fs.unlinkSync(filePath);
+      return res.status(413).json({ error: `Fayl hajmi ${Math.round(settings.maxFileSize / 1024 / 1024)} MB dan oshmasligi kerak` });
     }
 
     if (user.storageUsed + fileSize > user.storageLimit) {

@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const SystemSettings = require('../models/SystemSettings');
 const { generateTokens } = require('../middleware/auth');
 
 const BCRYPT_ROUNDS = 12;
@@ -14,11 +15,15 @@ const register = async (req, res) => {
       return res.status(409).json({ error: 'Email already registered' });
     }
 
-    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    const [passwordHash, settings] = await Promise.all([
+      bcrypt.hash(password, BCRYPT_ROUNDS),
+      SystemSettings.getGlobal(),
+    ]);
 
     const user = new User({
       email,
       passwordHash,
+      storageLimit: settings.defaultStorageLimit,
     });
 
     await user.save();
