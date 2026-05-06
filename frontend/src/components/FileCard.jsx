@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   FileText, Image, Film, Music, Archive, Code2,
   Download, Trash2, Share2, Lock, Calendar, HardDrive,
@@ -157,10 +157,9 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
   const FileIconComp = decryptedMime ? getMimeIcon(decryptedMime) : Lock;
   const mimeStyle = getMimeStyle(decryptedMime);
 
-  // Trigger metadata decryption on hover for better UX
-  const handleMouseEnter = () => {
-    if (!decryptedName) decryptMetadata();
-  };
+  useEffect(() => { decryptMetadata(); }, []);
+
+  const handleMouseEnter = () => {};
 
   return (
     <>
