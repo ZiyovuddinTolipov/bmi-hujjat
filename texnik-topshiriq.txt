@@ -1,0 +1,241 @@
+PROJECT: Secure Cloud Storage with End-to-End Encryption (MEGA-like System)
+
+---
+
+1. PROJECT OVERVIEW
+
+This project is a full-stack web application that allows users to securely upload, store, manage, and share files using strong cryptographic algorithms. The system must implement end-to-end encryption (E2EE), ensuring that only the user can access their data, and the backend cannot decrypt files.
+
+The system should follow a zero-knowledge architecture similar to MEGA.nz.
+
+---
+
+2. CORE OBJECTIVES
+
+* Implement client-side encryption before file upload
+* Ensure backend cannot access plaintext data
+* Provide secure authentication and authorization
+* Allow file upload, download, delete, and sharing
+* Maintain high performance and usability
+* Build production-ready scalable architecture
+
+---
+
+3. SYSTEM ARCHITECTURE
+
+Architecture Type: Full-stack web application
+
+Components:
+
+* Frontend (React.js)
+* Backend API (Node.js / Express)
+* Database (PostgreSQL or MongoDB)
+* File Storage (Local or Cloud like AWS S3)
+
+Flow:
+User → Frontend → Encrypt → Backend API → Store encrypted file
+
+IMPORTANT:
+Encryption and decryption MUST happen on the client-side.
+
+---
+
+4. AUTHENTICATION & SECURITY
+
+* User Registration (email + password)
+* Login / Logout
+* JWT-based authentication
+* Password hashing using bcrypt
+* Optional: Two-Factor Authentication (2FA)
+
+Security Measures:
+
+* HTTPS only
+* Rate limiting
+* Input validation
+* Protection against XSS, CSRF, SQL Injection
+
+---
+
+5. CRYPTOGRAPHY REQUIREMENTS
+
+Encryption Standard:
+
+* AES-256-GCM (preferred)
+
+Key Derivation:
+
+* PBKDF2 or Argon2
+
+Implementation Details:
+
+* Each file must have a unique encryption key
+* Each file must use a random IV (Initialization Vector)
+* Encryption happens in browser (client-side)
+* Backend only stores encrypted data
+
+Key Management:
+
+* Keys derived from user password OR
+* Generated per file and stored securely (encrypted)
+
+OPTIONAL (Advanced):
+
+* Zero-knowledge system (server cannot decrypt anything)
+* Separate key sharing mechanism
+
+---
+
+6. FILE MANAGEMENT FEATURES
+
+* Upload file
+* Encrypt before upload
+* Store encrypted file
+* Download file (decrypt on client)
+* Delete file
+* File metadata management (name, size, type)
+
+NOTE:
+Metadata can be encrypted for higher security.
+
+---
+
+7. FILE SHARING
+
+* Generate secure shareable link
+* Optional password protection
+* Optional expiration date
+* Share encryption key separately (advanced security)
+
+---
+
+8. FRONTEND REQUIREMENTS
+
+Tech Stack:
+
+* React.js
+* Tailwind CSS
+* shadcn/ui
+
+Pages:
+
+* Login Page
+* Register Page
+* Dashboard
+* File Upload Page
+* File List Page
+* File Details Page
+* Settings Page
+
+Features:
+
+* Drag & Drop upload
+* Progress indicator
+* Error handling
+* Responsive UI
+
+---
+
+9. BACKEND REQUIREMENTS
+
+Tech Stack:
+
+* Node.js (Express)
+
+Responsibilities:
+
+* Authentication API
+* File upload endpoint
+* File download endpoint
+* Metadata management
+* Access control
+
+IMPORTANT:
+Backend must NEVER decrypt files.
+
+---
+
+10. DATABASE DESIGN
+
+Users Table:
+
+* id
+* email
+* password_hash
+* created_at
+
+Files Table:
+
+* id
+* user_id
+* file_name (optional encrypted)
+* file_size
+* storage_path
+* created_at
+
+Optional:
+
+* shared_links table
+
+---
+
+11. STORAGE
+
+Options:
+
+* Local storage (for development)
+* AWS S3 / Firebase Storage (for production)
+
+Files must be stored in encrypted format only.
+
+---
+
+12. PERFORMANCE REQUIREMENTS
+
+* Upload speed optimized with chunking (optional)
+* Max file size support (define limit)
+* Efficient encryption without UI blocking (use Web Workers)
+
+---
+
+13. NON-FUNCTIONAL REQUIREMENTS
+
+* High security
+* Scalability
+* Clean UI/UX
+* Cross-browser support
+* Error logging system
+
+---
+
+14. OPTIONAL ADVANCED FEATURES
+
+* End-to-end encrypted chat
+* File versioning
+* Activity logs
+* Admin dashboard
+* Multi-device sync
+* Offline support
+
+---
+
+15. EXPECTED OUTPUT
+
+* Fully functional secure file storage system
+* Clean UI dashboard
+* Working encryption/decryption flow
+* Secure authentication system
+* Production-ready architecture
+
+---
+
+16. DEVELOPMENT NOTES
+
+* Use Web Crypto API for encryption
+* Never expose secret keys
+* Keep separation between encryption logic and UI
+* Follow modular architecture
+
+---
+
+END OF SPECIFICATION
