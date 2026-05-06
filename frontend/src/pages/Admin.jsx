@@ -95,6 +95,10 @@ function UsersTab({ onStatsRefresh }) {
   const [emailModal, setEmailModal] = useState(null);
   const [emailForm, setEmailForm] = useState({ subject: '', message: '' });
   const [emailSending, setEmailSending] = useState(false);
+  const [plans, setPlans] = useState([]);
+  const [planModal, setPlanModal] = useState(null);
+  const [planSaving, setPlanSaving] = useState(false);
+  const [confirmModal, setConfirmModal] = useState(null); // { type:'delete'|'toggle', user }
 
   const fetch = useCallback(async (p = 1) => {
     setLoading(true);
@@ -106,23 +110,44 @@ function UsersTab({ onStatsRefresh }) {
     finally { setLoading(false); }
   }, []);
 
-  useEffect(() => { fetch(1); }, [fetch]);
+  useEffect(() => {
+    fetch(1);
+    plansApi.adminGetPlans().then((r) => setPlans(r.data.plans)).catch(() => {});
+  }, [fetch]);
 
-  const handleDelete = async (id, email) => {
-    if (!confirm(`"${email}" o'chirilsinmi? Barcha fayllar ham o'chadi.`)) return;
+  const handleDelete = async () => {
+    const u = confirmModal.user;
+    setConfirmModal(null);
     try {
-      await api.delete(`/api/admin/users/${id}`);
+      await api.delete(`/api/admin/users/${u._id}`);
       toast.success('O\'chirildi');
       fetch(page); onStatsRefresh();
     } catch (err) { toast.error(err.response?.data?.error || 'Xato'); }
   };
 
-  const handleToggle = async (id) => {
+  const handleToggle = async () => {
+    const u = confirmModal.user;
+    setConfirmModal(null);
     try {
-      const res = await api.patch(`/api/admin/users/${id}/toggle`);
+      const res = await api.patch(`/api/admin/users/${u._id}/toggle`);
       toast.success(res.data.message);
-      setUsers((prev) => prev.map((u) => u._id === id ? { ...u, isActive: res.data.isActive } : u));
+      setUsers((prev) => prev.map((x) => x._id === u._id ? { ...x, isActive: res.data.isActive } : x));
     } catch (err) { toast.error(err.response?.data?.error || 'Xato'); }
+  };
+
+  const handleAssignPlan = async (selectedPlanId) => {
+    if (!planModal || !selectedPlanId) return;
+    setPlanSaving(true);
+    try {
+      await plansApi.assignPlan(planModal._id, selectedPlanId);
+      const plan = plans.find((p) => p._id === selectedPlanId);
+      setUsers((prev) => prev.map((u) => u._id === planModal._id
+        ? { ...u, planName: plan?.name || u.planName, storageLimit: plan?.storageLimit || u.storageLimit }
+        : u));
+      toast.success('Tarif o\'zgartirildi');
+      setPlanModal(null);
+    } catch (err) { toast.error(err.response?.data?.error || 'Xato'); }
+    finally { setPlanSaving(false); }
   };
 
   const sendEmail = async () => {
@@ -143,10 +168,10 @@ function UsersTab({ onStatsRefresh }) {
       <p className="text-xs text-text-muted mb-4">Jami: {total} ta foydalanuvchi</p>
       <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid var(--b-1)' }}>
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px]">
+          <table className="w-full min-w-[900px]">
             <thead style={{ background: 'var(--s-header)' }}>
               <tr>
-                {['Email', 'Holat', 'Fayllar', 'Ishlatilgan', 'Limit', 'Amallar'].map((h) => (
+                {['Email', 'Holat', 'Tarif', 'Fayllar', 'Ishlatilgan', 'Limit', 'Amallar'].map((h) => (
                   <th key={h} className="px-4 py-3 text-left text-xs font-semibold text-text-muted uppercase tracking-wider">{h}</th>
                 ))}
               </tr>
@@ -154,6 +179,7 @@ function UsersTab({ onStatsRefresh }) {
             <tbody>
               {users.map((u, i) => {
                 const pct = u.storageLimit > 0 ? Math.min((u.storageUsed / u.storageLimit) * 100, 100) : 0;
+                const planColor = PLAN_COLORS[u.planName] || { accent: '99,102,241' };
                 return (
                   <tr key={u._id} className="border-t border-border-subtle hover:bg-white/[0.02] transition-colors"
                     style={{ background: i % 2 === 0 ? 'var(--s-dark)' : 'var(--s-row-alt)' }}>
@@ -174,6 +200,14 @@ function UsersTab({ onStatsRefresh }) {
                         u.isActive ? 'bg-emerald/10 text-emerald' : 'bg-rose/10 text-rose')}>
                         {u.isActive ? 'Faol' : 'Bloklangan'}
                       </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <button onClick={() => setPlanModal(u)}
+                        className="flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium transition-all hover:opacity-80"
+                        style={{ background: `rgba(${planColor.accent},0.12)`, color: `rgb(${planColor.accent})`, border: `1px solid rgba(${planColor.accent},0.2)` }}>
+                        <CreditCard className="w-3 h-3" />
+                        {u.planName || 'free'}
+                      </button>
                     </td>
                     <td className="px-4 py-3 text-sm text-text-secondary">{u.fileCount ?? 0}</td>
                     <td className="px-4 py-3">
@@ -198,12 +232,12 @@ function UsersTab({ onStatsRefresh }) {
                         </button>
                         {!u.isAdmin && (
                           <>
-                            <button onClick={() => handleToggle(u._id)}
+                            <button onClick={() => setConfirmModal({ type: 'toggle', user: u })}
                               title={u.isActive ? 'Bloklash' : 'Faollashtirish'}
                               className="p-1.5 rounded-lg text-text-muted hover:text-amber hover:bg-amber/10 transition-all">
                               {u.isActive ? <Ban className="w-4 h-4" /> : <CheckCircle className="w-4 h-4" />}
                             </button>
-                            <button onClick={() => handleDelete(u._id, u.email)}
+                            <button onClick={() => setConfirmModal({ type: 'delete', user: u })}
                               title="O'chirish"
                               className="p-1.5 rounded-lg text-text-muted hover:text-rose hover:bg-rose/10 transition-all">
                               <Trash2 className="w-4 h-4" />
@@ -255,6 +289,99 @@ function UsersTab({ onStatsRefresh }) {
           </div>
         </div>
       )}
+
+      {/* Plan assignment modal */}
+      {planModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(8px)' }}>
+          <div className="w-full max-w-sm rounded-2xl p-6 space-y-4"
+            style={{ background: 'var(--s-modal)', border: '1px solid var(--b-1)' }}>
+            <div className="flex items-center justify-between">
+              <h3 className="font-semibold text-text-primary">Tarif o'zgartirish</h3>
+              <button onClick={() => setPlanModal(null)} className="p-1 rounded-lg text-text-muted hover:bg-white/[0.06]">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-text-muted">Foydalanuvchi: <span className="text-accent-light">{planModal.email}</span></p>
+            <p className="text-xs text-text-muted">Joriy tarif: <span className="text-text-primary font-medium">{planModal.planName || 'free'}</span></p>
+            <div className="space-y-2">
+              {plans.map((plan) => {
+                const c = PLAN_COLORS[plan.name] || { accent: '99,102,241' };
+                const isCurrent = plan.name === planModal.planName;
+                return (
+                  <button key={plan._id} onClick={() => handleAssignPlan(plan._id)} disabled={planSaving || isCurrent}
+                    className="w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all disabled:opacity-50"
+                    style={{
+                      background: isCurrent ? `rgba(${c.accent},0.12)` : 'var(--hover-bg)',
+                      border: `1px solid ${isCurrent ? `rgba(${c.accent},0.4)` : 'var(--b-2)'}`,
+                    }}>
+                    <div className="flex items-center gap-3">
+                      <CreditCard className="w-4 h-4" style={{ color: `rgb(${c.accent})` }} />
+                      <div className="text-left">
+                        <p className="text-sm font-medium text-text-primary">{plan.displayName}</p>
+                        <p className="text-xs text-text-muted">{formatBytes(plan.storageLimit)} · {plan.price === 0 ? 'Bepul' : `$${plan.price}/oy`}</p>
+                      </div>
+                    </div>
+                    {isCurrent && <Check className="w-4 h-4 text-emerald" />}
+                  </button>
+                );
+              })}
+            </div>
+            {planSaving && <p className="text-xs text-text-muted text-center">Saqlanmoqda...</p>}
+          </div>
+        </div>
+      )}
+
+      {/* Confirm modal */}
+      {confirmModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(8px)' }}>
+          <div className="w-full max-w-sm rounded-2xl p-6 space-y-4"
+            style={{ background: 'var(--s-modal)', border: '1px solid var(--b-1)' }}>
+            <div className="flex items-center gap-3">
+              <div className={clsx('w-10 h-10 rounded-xl flex items-center justify-center shrink-0',
+                confirmModal.type === 'delete' ? 'bg-rose/10' : 'bg-amber/10')}>
+                {confirmModal.type === 'delete'
+                  ? <Trash2 className="w-5 h-5 text-rose" />
+                  : confirmModal.user.isActive
+                    ? <Ban className="w-5 h-5 text-amber" />
+                    : <CheckCircle className="w-5 h-5 text-emerald" />
+                }
+              </div>
+              <div>
+                <p className="font-semibold text-text-primary">
+                  {confirmModal.type === 'delete' ? 'Foydalanuvchini o\'chirish'
+                    : confirmModal.user.isActive ? 'Foydalanuvchini bloklash' : 'Foydalanuvchini faollashtirish'}
+                </p>
+                <p className="text-xs text-text-muted mt-0.5">{confirmModal.user.email}</p>
+              </div>
+            </div>
+            <p className="text-sm text-text-secondary leading-relaxed">
+              {confirmModal.type === 'delete'
+                ? 'Bu foydalanuvchi va uning barcha fayllar butunlay o\'chiriladi. Bu amalni ortga qaytarib bo\'lmaydi.'
+                : confirmModal.user.isActive
+                  ? 'Foydalanuvchi tizimga kira olmay qoladi. Istalgan vaqt qayta faollashtirish mumkin.'
+                  : 'Foydalanuvchi tizimga kirish huquqini qaytib oladi.'
+              }
+            </p>
+            <div className="flex gap-3">
+              <button onClick={() => setConfirmModal(null)}
+                className="flex-1 py-2.5 rounded-xl text-sm text-text-muted hover:bg-white/[0.04] transition-colors"
+                style={{ border: '1px solid var(--b-2)' }}>
+                Bekor
+              </button>
+              <button
+                onClick={confirmModal.type === 'delete' ? handleDelete : handleToggle}
+                className={clsx('flex-1 py-2.5 rounded-xl text-sm font-medium text-white transition-all',
+                  confirmModal.type === 'delete' ? 'bg-rose hover:bg-rose/80'
+                    : confirmModal.user.isActive ? 'bg-amber hover:bg-amber/80' : 'bg-emerald hover:bg-emerald/80')}>
+                {confirmModal.type === 'delete' ? 'O\'chirish'
+                  : confirmModal.user.isActive ? 'Bloklash' : 'Faollashtirish'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -279,12 +406,14 @@ function FilesTab({ onStatsRefresh }) {
 
   useEffect(() => { fetch(1); }, [fetch]);
 
-  const handleDelete = async (id) => {
-    if (!confirm('Bu faylni o\'chirasizmi?')) return;
+  const [fileConfirm, setFileConfirm] = useState(null);
+
+  const handleDelete = async (file) => {
     try {
-      await api.delete(`/api/admin/files/${id}`);
+      await api.delete(`/api/admin/files/${file._id}`);
       toast.success('O\'chirildi');
-      setFiles((prev) => prev.filter((f) => f._id !== id));
+      setFiles((prev) => prev.filter((f) => f._id !== file._id));
+      setFileConfirm(null);
       onStatsRefresh();
     } catch (err) { toast.error(err.response?.data?.error || 'Xato'); }
   };
@@ -312,7 +441,7 @@ function FilesTab({ onStatsRefresh }) {
                   <td className="px-4 py-3 text-sm text-text-secondary">{formatBytes(f.fileSize)}</td>
                   <td className="px-4 py-3 text-xs text-text-muted">{new Date(f.createdAt).toLocaleString('uz-UZ')}</td>
                   <td className="px-4 py-3">
-                    <button onClick={() => handleDelete(f._id)}
+                    <button onClick={() => setFileConfirm(f)}
                       className="p-1.5 rounded-lg text-text-muted hover:text-rose hover:bg-rose/10 transition-all">
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -324,6 +453,36 @@ function FilesTab({ onStatsRefresh }) {
         </div>
         {pages > 1 && <Pagination page={page} pages={pages} total={total} onPage={fetch} />}
       </div>
+
+      {fileConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(8px)' }}>
+          <div className="w-full max-w-sm rounded-2xl p-6 space-y-4"
+            style={{ background: 'var(--s-modal)', border: '1px solid var(--b-1)' }}>
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 bg-rose/10">
+                <Trash2 className="w-5 h-5 text-rose" />
+              </div>
+              <div>
+                <p className="font-semibold text-text-primary">Faylni o'chirish</p>
+                <p className="text-xs text-text-muted mt-0.5">{fileConfirm.userId?.email || '—'} · {formatBytes(fileConfirm.fileSize)}</p>
+              </div>
+            </div>
+            <p className="text-sm text-text-secondary">Bu shifrlangan fayl butunlay o'chiriladi. Amalni ortga qaytarib bo'lmaydi.</p>
+            <div className="flex gap-3">
+              <button onClick={() => setFileConfirm(null)}
+                className="flex-1 py-2.5 rounded-xl text-sm text-text-muted hover:bg-white/[0.04] transition-colors"
+                style={{ border: '1px solid var(--b-2)' }}>
+                Bekor
+              </button>
+              <button onClick={() => handleDelete(fileConfirm)}
+                className="flex-1 py-2.5 rounded-xl text-sm font-medium text-white bg-rose hover:bg-rose/80 transition-all">
+                O'chirish
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -662,12 +821,84 @@ const PLAN_COLORS = {
   business: { accent: '16,185,129' },
 };
 
+const PLAN_FORM_EMPTY = {
+  name: '', displayName: '', storageLimit: '10', maxFileSize: '100',
+  price: '0', badge: '', isActive: true, features: '', billingPeriod: 'month',
+};
+
+function PlanFormModal({ title, form, setForm, onSave, onClose, saving, isNew }) {
+  const fields = [
+    ...(isNew ? [{ label: 'Kalit nom (en, kichik, bo\'sh yo\'q)', key: 'name', type: 'text', placeholder: 'enterprise' }] : []),
+    { label: 'Ko\'rsatiladigan nom', key: 'displayName', type: 'text', placeholder: 'Enterprise' },
+    { label: 'Narx ($, 0 = bepul)', key: 'price', type: 'number', placeholder: '0' },
+    { label: 'Xotira (GB)', key: 'storageLimit', type: 'number', placeholder: '10' },
+    { label: 'Max fayl hajmi (MB)', key: 'maxFileSize', type: 'number', placeholder: '100' },
+    { label: 'Badge matni (bo\'sh → yo\'q)', key: 'badge', type: 'text', placeholder: 'Mashhur' },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(8px)' }}>
+      <div className="w-full max-w-md rounded-2xl p-6 space-y-4 max-h-[92vh] overflow-y-auto"
+        style={{ background: 'var(--s-modal)', border: '1px solid var(--b-1)' }}>
+
+        <div className="flex items-center justify-between">
+          <h3 className="font-semibold text-text-primary">{title}</h3>
+          <button onClick={onClose} className="p-1 rounded-lg text-text-muted hover:bg-white/[0.06]">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {fields.map(({ label, key, type, placeholder }) => (
+          <div key={key} className="space-y-1">
+            <label className="text-xs font-medium text-text-secondary">{label}</label>
+            <input type={type} value={form[key]} placeholder={placeholder}
+              onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
+              className="w-full px-3 py-2 rounded-xl bg-bg-overlay border border-border-default text-text-primary text-sm outline-none focus:border-accent" />
+          </div>
+        ))}
+
+        <div className="space-y-1">
+          <label className="text-xs font-medium text-text-secondary">Imkoniyatlar (har biri yangi qatorda)</label>
+          <textarea rows={5} value={form.features}
+            onChange={(e) => setForm((f) => ({ ...f, features: e.target.value }))}
+            placeholder={"5 GB xotira\nE2E shifrlash\nHavola ulashish"}
+            className="w-full px-3 py-2 rounded-xl bg-bg-overlay border border-border-default text-text-primary text-sm outline-none focus:border-accent resize-none" />
+        </div>
+
+        <label className="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" checked={form.isActive}
+            onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
+            className="w-4 h-4 rounded accent-accent" />
+          <span className="text-sm text-text-secondary">Faol (landing'da ko'rinadi)</span>
+        </label>
+
+        <div className="flex gap-3 pt-2">
+          <button onClick={onSave} disabled={saving}
+            className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium text-white disabled:opacity-50"
+            style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)' }}>
+            <Save className="w-4 h-4" />
+            {saving ? 'Saqlanmoqda...' : (isNew ? 'Yaratish' : 'Saqlash')}
+          </button>
+          <button onClick={onClose}
+            className="px-4 py-2.5 rounded-xl text-sm text-text-muted hover:bg-white/[0.04]">
+            Bekor
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function PlansTab() {
   const [plans, setPlans] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [editModal, setEditModal] = useState(null);
+  const [editModal, setEditModal] = useState(null);   // plan object
+  const [createModal, setCreateModal] = useState(false);
   const [form, setForm] = useState({});
+  const [createForm, setCreateForm] = useState(PLAN_FORM_EMPTY);
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(null);
 
   const load = async () => {
     setLoading(true);
@@ -693,19 +924,21 @@ function PlansTab() {
     setEditModal(plan);
   };
 
+  const buildPayload = (f) => ({
+    displayName: f.displayName,
+    storageLimit: Math.round(parseFloat(f.storageLimit) * GB),
+    maxFileSize: Math.round(parseInt(f.maxFileSize) * MB),
+    price: parseFloat(f.price) || 0,
+    badge: f.badge,
+    isActive: f.isActive,
+    features: f.features.split('\n').map((x) => x.trim()).filter(Boolean),
+  });
+
   const handleSave = async () => {
+    if (!form.displayName) { toast.error('Nom kerak'); return; }
     setSaving(true);
     try {
-      const payload = {
-        displayName: form.displayName,
-        storageLimit: Math.round(parseFloat(form.storageLimit) * GB),
-        maxFileSize: Math.round(parseInt(form.maxFileSize) * MB),
-        price: parseFloat(form.price) || 0,
-        badge: form.badge,
-        isActive: form.isActive,
-        features: form.features.split('\n').map((f) => f.trim()).filter(Boolean),
-      };
-      await plansApi.adminUpdatePlan(editModal._id, payload);
+      await plansApi.adminUpdatePlan(editModal._id, buildPayload(form));
       toast.success('Tarif saqlandi');
       setEditModal(null);
       load();
@@ -713,33 +946,74 @@ function PlansTab() {
     finally { setSaving(false); }
   };
 
+  const handleCreate = async () => {
+    if (!createForm.name || !createForm.displayName) { toast.error('Kalit nom va ko\'rsatiladigan nom kerak'); return; }
+    setSaving(true);
+    try {
+      await plansApi.adminCreatePlan({ name: createForm.name, ...buildPayload(createForm), billingPeriod: createForm.price > 0 ? 'month' : 'free' });
+      toast.success('Tarif yaratildi');
+      setCreateModal(false);
+      setCreateForm(PLAN_FORM_EMPTY);
+      load();
+    } catch (err) { toast.error(err.response?.data?.error || 'Xato'); }
+    finally { setSaving(false); }
+  };
+
+  const handleDelete = async (plan) => {
+    if (!confirm(`"${plan.displayName}" tarifini o'chirishni tasdiqlaysizmi?`)) return;
+    setDeleting(plan._id);
+    try {
+      await plansApi.adminDeletePlan(plan._id);
+      toast.success('Tarif o\'chirildi');
+      load();
+    } catch (err) { toast.error(err.response?.data?.error || 'O\'chirib bo\'lmadi'); }
+    finally { setDeleting(null); }
+  };
+
   if (loading) return <Spinner />;
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-text-muted">Tariflarni tahrirlash uchun bosing. Yangi foydalanuvchilar Free tarifga tayinlanadi.</p>
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-text-muted">Yangi foydalanuvchilar Free tarifga avtomatik tayinlanadi.</p>
+        <button
+          onClick={() => { setCreateForm(PLAN_FORM_EMPTY); setCreateModal(true); }}
+          className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium text-white"
+          style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)' }}>
+          <Plus className="w-4 h-4" />
+          Yangi tarif
+        </button>
+      </div>
+
       <div className="grid md:grid-cols-3 gap-5">
         {plans.map((plan) => {
-          const c = PLAN_COLORS[plan.name] || PLAN_COLORS.free;
+          const c = PLAN_COLORS[plan.name] || { accent: '99,102,241' };
           return (
             <div key={plan._id} className="rounded-2xl p-5 space-y-3 relative"
               style={{ background: 'var(--s-card)', border: `1px solid rgba(${c.accent},0.25)` }}>
-              {!plan.isActive && (
-                <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full text-xs bg-rose/10 text-rose">Nofaol</span>
-              )}
-              {plan.badge && (
-                <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full text-xs font-semibold text-white"
-                  style={{ background: `rgba(${c.accent},0.7)` }}>{plan.badge}</span>
-              )}
+
+              {/* Status / badge */}
+              <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                {!plan.isActive && (
+                  <span className="px-2 py-0.5 rounded-full text-xs bg-rose/10 text-rose">Nofaol</span>
+                )}
+                {plan.badge && (
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold text-white"
+                    style={{ background: `rgba(${c.accent},0.7)` }}>{plan.badge}</span>
+                )}
+              </div>
+
               <div>
                 <p className="font-bold text-text-primary">{plan.displayName}</p>
+                <p className="text-xs text-text-muted font-mono opacity-60">{plan.name}</p>
                 <p className="text-sm text-text-muted">{plan.price === 0 ? 'Bepul' : `$${plan.price}/oy`}</p>
               </div>
+
               <div className="space-y-1 text-xs text-text-secondary">
-                <p>Xotira: <span className="text-text-primary">{formatBytes(plan.storageLimit)}</span></p>
-                <p>Max fayl: <span className="text-text-primary">{formatBytes(plan.maxFileSize)}</span></p>
-                <p>Foydalanuvchilar: <span className="text-text-primary">{plan.userCount || '—'}</span></p>
+                <p>Xotira: <span className="text-text-primary font-medium">{formatBytes(plan.storageLimit)}</span></p>
+                <p>Max fayl: <span className="text-text-primary font-medium">{formatBytes(plan.maxFileSize)}</span></p>
               </div>
+
               <ul className="space-y-1">
                 {plan.features.slice(0, 4).map((f) => (
                   <li key={f} className="flex items-center gap-1.5 text-xs text-text-secondary">
@@ -748,73 +1022,45 @@ function PlansTab() {
                   </li>
                 ))}
                 {plan.features.length > 4 && (
-                  <li className="text-xs text-text-muted">+{plan.features.length - 4} ta imkoniyat</li>
+                  <li className="text-xs text-text-muted">+{plan.features.length - 4} ta</li>
                 )}
               </ul>
-              <button onClick={() => openEdit(plan)}
-                className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-all"
-                style={{ background: `rgba(${c.accent},0.1)`, color: `rgb(${c.accent})` }}>
-                <Edit2 className="w-3 h-3" />
-                Tahrirlash
-              </button>
+
+              <div className="flex gap-2 pt-1">
+                <button onClick={() => openEdit(plan)}
+                  className="flex-1 flex items-center justify-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-all"
+                  style={{ background: `rgba(${c.accent},0.1)`, color: `rgb(${c.accent})` }}>
+                  <Edit2 className="w-3 h-3" />
+                  Tahrirlash
+                </button>
+                {!plan.isDefault && (
+                  <button onClick={() => handleDelete(plan)} disabled={deleting === plan._id}
+                    className="px-2.5 py-1.5 rounded-lg text-text-muted hover:text-rose hover:bg-rose/10 transition-all disabled:opacity-40">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
           );
         })}
       </div>
 
-      {/* Edit modal */}
       {editModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-          style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(8px)' }}>
-          <div className="w-full max-w-md rounded-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
-            style={{ background: 'var(--s-modal)', border: '1px solid var(--b-1)' }}>
-            <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-text-primary">{editModal.displayName} — tahrirlash</h3>
-              <button onClick={() => setEditModal(null)} className="p-1 rounded-lg text-text-muted hover:bg-white/[0.06]">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+        <PlanFormModal
+          title={`${editModal.displayName} — tahrirlash`}
+          form={form} setForm={setForm}
+          onSave={handleSave} onClose={() => setEditModal(null)}
+          saving={saving} isNew={false}
+        />
+      )}
 
-            {[
-              { label: 'Nomi', key: 'displayName', type: 'text' },
-              { label: 'Narx ($)', key: 'price', type: 'number' },
-              { label: 'Xotira (GB)', key: 'storageLimit', type: 'number' },
-              { label: 'Max fayl hajmi (MB)', key: 'maxFileSize', type: 'number' },
-              { label: 'Badge (bo\'sh qoldiring)', key: 'badge', type: 'text' },
-            ].map(({ label, key, type }) => (
-              <div key={key} className="space-y-1">
-                <label className="text-xs font-medium text-text-secondary">{label}</label>
-                <input type={type} value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-xl bg-bg-overlay border border-border-default text-text-primary text-sm outline-none focus:border-accent" />
-              </div>
-            ))}
-
-            <div className="space-y-1">
-              <label className="text-xs font-medium text-text-secondary">Imkoniyatlar (har biri yangi qatorda)</label>
-              <textarea rows={5} value={form.features} onChange={(e) => setForm((f) => ({ ...f, features: e.target.value }))}
-                className="w-full px-3 py-2 rounded-xl bg-bg-overlay border border-border-default text-text-primary text-sm outline-none focus:border-accent resize-none" />
-            </div>
-
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input type="checkbox" checked={form.isActive} onChange={(e) => setForm((f) => ({ ...f, isActive: e.target.checked }))}
-                className="w-4 h-4 rounded accent-accent" />
-              <span className="text-sm text-text-secondary">Faol</span>
-            </label>
-
-            <div className="flex gap-3 pt-2">
-              <button onClick={handleSave} disabled={saving}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-sm font-medium text-white disabled:opacity-50"
-                style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)' }}>
-                <Save className="w-4 h-4" />
-                {saving ? 'Saqlanmoqda...' : 'Saqlash'}
-              </button>
-              <button onClick={() => setEditModal(null)}
-                className="px-4 py-2.5 rounded-xl text-sm text-text-muted hover:bg-white/[0.04]">
-                Bekor
-              </button>
-            </div>
-          </div>
-        </div>
+      {createModal && (
+        <PlanFormModal
+          title="Yangi tarif yaratish"
+          form={createForm} setForm={setCreateForm}
+          onSave={handleCreate} onClose={() => setCreateModal(false)}
+          saving={saving} isNew={true}
+        />
       )}
     </div>
   );
