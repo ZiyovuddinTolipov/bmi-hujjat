@@ -5,7 +5,8 @@
       "Bash(xargs wc *)",
       "Bash(xargs ls *)",
       "Bash(xargs grep *)",
-      "PowerShell(curl *)"
+      "PowerShell(curl *)",
+      "PowerShell(railway status *)"
     ]
   }
 }
