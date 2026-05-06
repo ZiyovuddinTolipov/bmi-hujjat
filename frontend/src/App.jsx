@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'react-hot-toast';
 import { useAuthStore } from './hooks/useAuth';
+import { useTheme } from './hooks/useTheme';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
@@ -47,6 +48,7 @@ function PublicRoute({ children }) {
 }
 
 export default function App() {
+  useTheme();
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>

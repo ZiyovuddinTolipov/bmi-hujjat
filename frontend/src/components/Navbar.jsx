@@ -1,5 +1,6 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Shield, LogOut, Settings, LayoutDashboard, ChevronDown, Bell, ShieldCheck } from 'lucide-react';
+import { ThemeToggle } from './ThemeToggle';
 import { useState, useRef, useEffect } from 'react';
 import { clsx } from 'clsx';
 import { useAuthStore } from '../hooks/useAuth';
@@ -101,13 +102,7 @@ export function Navbar() {
               </div>
             </div>
 
-            {/* Notification bell (static) */}
-            <button
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-text-muted hover:text-text-secondary hover:bg-white/[0.04] transition-all duration-150"
-              title="Notifications"
-            >
-              <Bell className="w-4 h-4" />
-            </button>
+            <ThemeToggle />
 
             {/* Avatar dropdown */}
             <div className="relative" ref={menuRef}>

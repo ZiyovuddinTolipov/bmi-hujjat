@@ -8,23 +8,28 @@ export default {
     extend: {
       colors: {
         bg: {
-          base: '#04040a',
-          surface: '#08080f',
-          elevated: '#0f0f1a',
-          overlay: '#141420',
+          base:    'var(--bg-base)',
+          surface: 'var(--bg-surface)',
+          elevated:'var(--bg-elevated)',
+          overlay: 'var(--bg-overlay)',
         },
         border: {
-          subtle: '#1a1a2e',
-          default: '#22223a',
-          strong: '#2d2d4e',
-          focus: '#6366f1',
+          subtle:  'var(--border-subtle)',
+          default: 'var(--border-default)',
+          strong:  'var(--border-strong)',
+          focus:   'var(--border-focus)',
         },
         accent: {
-          DEFAULT: '#6366f1',
-          hover: '#5254cc',
-          light: '#818cf8',
-          glow: 'rgba(99,102,241,0.4)',
-          muted: 'rgba(99,102,241,0.12)',
+          DEFAULT: 'var(--accent)',
+          hover:   'var(--accent-hover)',
+          light:   'var(--accent-light)',
+          glow:    'var(--accent-glow)',
+          muted:   'var(--accent-muted)',
+        },
+        text: {
+          primary:   'var(--text-primary)',
+          secondary: 'var(--text-secondary)',
+          muted:     'var(--text-muted)',
         },
         violet: '#8b5cf6',
         emerald: {
@@ -39,17 +44,6 @@ export default {
           DEFAULT: '#f59e0b',
           muted: 'rgba(245,158,11,0.12)',
         },
-        text: {
-          primary: '#f1f1f8',
-          secondary: '#8b8ba8',
-          muted: '#4a4a6a',
-          inverse: '#04040a',
-        },
-        // Legacy aliases for backward compat
-        background: '#04040a',
-        surface: '#08080f',
-        'surface-hover': '#0f0f1a',
-        'surface-border': '#22223a',
         danger: {
           DEFAULT: '#f43f5e',
           hover: '#e11d48',
