@@ -9,12 +9,12 @@ import Input from '../components/ui/Input';
 import toast from 'react-hot-toast';
 
 const FEATURES = [
-  { icon: Shield, label: 'End-to-End Encrypted', desc: 'AES-256-GCM' },
-  { icon: KeyRound, label: 'Zero-Knowledge', desc: 'Server sees nothing' },
-  { icon: Zap, label: 'Client-Side Crypto', desc: 'Files never leave plain' },
+  { icon: Shield, label: 'E2E shifrlash', desc: 'AES-256-GCM' },
+  { icon: KeyRound, label: 'Zero-knowledge', desc: 'Server hech narsani ko\'rmaydi' },
+  { icon: Zap, label: 'Brauzerda shifrlash', desc: 'Fayllar ochiq holda chiqmaydi' },
 ];
 
-const STRENGTH_LABELS = ['', 'Weak', 'Fair', 'Good', 'Strong'];
+const STRENGTH_LABELS = ['', 'Zaif', 'O\'rtacha', 'Yaxshi', 'Kuchli'];
 const STRENGTH_COLORS = [
   '',
   'bg-rose',
@@ -69,7 +69,7 @@ function PasswordStrengthBar({ password }) {
         </p>
         <div className="flex gap-3">
           {[
-            { ok: password.length >= 8, label: '8+ chars' },
+            { ok: password.length >= 8, label: '8+ belgi' },
             { ok: /[A-Z]/.test(password), label: 'A-Z' },
             { ok: /[0-9]/.test(password), label: '0-9' },
           ].map(({ ok, label }) => (
@@ -101,22 +101,22 @@ export function Register() {
 
   const validate = () => {
     const newErrors = {};
-    if (!form.email) newErrors.email = 'Email is required';
-    else if (!/^\S+@\S+\.\S+$/.test(form.email)) newErrors.email = 'Invalid email address';
+    if (!form.email) newErrors.email = 'Email kiritish shart';
+    else if (!/^\S+@\S+\.\S+$/.test(form.email)) newErrors.email = 'Email manzil noto\'g\'ri';
 
     if (!form.password) {
-      newErrors.password = 'Password is required';
+      newErrors.password = 'Parol kiritish shart';
     } else {
-      if (form.password.length < 8) newErrors.password = 'At least 8 characters required';
-      else if (!/[A-Z]/.test(form.password)) newErrors.password = 'Must contain uppercase letter';
-      else if (!/[a-z]/.test(form.password)) newErrors.password = 'Must contain lowercase letter';
-      else if (!/[0-9]/.test(form.password)) newErrors.password = 'Must contain a number';
+      if (form.password.length < 8) newErrors.password = 'Kamida 8 ta belgi kerak';
+      else if (!/[A-Z]/.test(form.password)) newErrors.password = 'Katta harf bo\'lishi shart';
+      else if (!/[a-z]/.test(form.password)) newErrors.password = 'Kichik harf bo\'lishi shart';
+      else if (!/[0-9]/.test(form.password)) newErrors.password = 'Raqam bo\'lishi shart';
     }
 
     if (!form.confirmPassword) {
-      newErrors.confirmPassword = 'Please confirm your password';
+      newErrors.confirmPassword = 'Parolni tasdiqlang';
     } else if (form.password !== form.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match';
+      newErrors.confirmPassword = 'Parollar mos kelmaydi';
     }
 
     setErrors(newErrors);
@@ -141,12 +141,12 @@ export function Register() {
       const { user, accessToken, refreshToken } = response.data;
       login(user, accessToken, refreshToken);
       navigate('/dashboard');
-      toast.success('Account created! Welcome to Fayllar.');
+      toast.success('Akkount yaratildi! Fayllar\'ga xush kelibsiz.');
     } catch (err) {
-      const msg = err.response?.data?.error || 'Registration failed';
+      const msg = err.response?.data?.error || 'Ro\'yxatdan o\'tish muvaffaqiyatsiz';
       toast.error(msg);
       if (err.response?.status === 409) {
-        setErrors({ email: 'Email already registered' });
+        setErrors({ email: 'Bu email allaqachon ro\'yxatdan o\'tgan' });
         triggerShake();
       }
     } finally {
@@ -197,11 +197,11 @@ export function Register() {
           </div>
 
           <h2 className="text-5xl font-bold leading-[1.1] text-text-primary mb-6">
-            Your vault,{' '}
-            <span className="gradient-text">your rules.</span>
+            Sizning seyfingiz,{' '}
+            <span className="gradient-text">sizning qoidalaringiz.</span>
           </h2>
           <p className="text-text-secondary text-lg leading-relaxed mb-12">
-            Create your account and start uploading encrypted files. No trust required — just math.
+            Akkount yarating va shifrlangan fayllarni yuklashni boshlang. Ishonch shart emas — faqat matematika.
           </p>
 
           <div className="space-y-3">
@@ -256,8 +256,8 @@ export function Register() {
 
           {/* Heading */}
           <div className="mb-8">
-            <h1 className="text-2xl font-bold text-text-primary">Create account</h1>
-            <p className="text-text-secondary text-sm mt-1.5">Your encrypted vault awaits</p>
+            <h1 className="text-2xl font-bold text-text-primary">Akkount yaratish</h1>
+            <p className="text-text-secondary text-sm mt-1.5">Shifrlangan seyfinggiz kutmoqda</p>
           </div>
 
           {/* Glass card */}
@@ -273,7 +273,7 @@ export function Register() {
               <Input
                 label="Email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder="siz@misol.com"
                 icon={Mail}
                 value={form.email}
                 onChange={(e) => {
@@ -286,9 +286,9 @@ export function Register() {
 
               <div>
                 <Input
-                  label="Password"
+                  label="Parol"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Min. 8 characters"
+                  placeholder="Kamida 8 ta belgi"
                   icon={Lock}
                   value={form.password}
                   onChange={(e) => {
@@ -312,9 +312,9 @@ export function Register() {
               </div>
 
               <Input
-                label="Confirm Password"
+                label="Parolni tasdiqlash"
                 type={showConfirm ? 'text' : 'password'}
-                placeholder="Repeat password"
+                placeholder="Parolni takrorlang"
                 icon={Lock}
                 value={form.confirmPassword}
                 onChange={(e) => {
@@ -337,7 +337,7 @@ export function Register() {
 
               <Button type="submit" className="w-full mt-2" isLoading={isLoading} size="lg">
                 {!isLoading && <Shield className="w-4 h-4" />}
-                Create Secure Account
+                Xavfsiz akkount yaratish
               </Button>
             </form>
           </div>
@@ -345,17 +345,17 @@ export function Register() {
           {/* Footer */}
           <div className="mt-6 space-y-4">
             <p className="text-center text-sm text-text-muted">
-              Already have an account?{' '}
+              Akkauntingiz bormi?{' '}
               <Link
                 to="/login"
                 className="text-accent-light hover:text-accent font-medium transition-colors"
               >
-                Sign in
+                Kiring
               </Link>
             </p>
             <div className="flex items-center justify-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald" />
-              <p className="text-xs text-text-muted">End-to-end encrypted · Zero knowledge · AES-256</p>
+              <p className="text-xs text-text-muted">E2E shifrlangan · Zero-knowledge · AES-256</p>
             </div>
           </div>
         </div>

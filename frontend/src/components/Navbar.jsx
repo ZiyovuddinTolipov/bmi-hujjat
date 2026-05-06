@@ -32,7 +32,7 @@ export function Navbar() {
     } finally {
       logout();
       navigate('/login');
-      toast.success('Logged out');
+      toast.success('Chiqildi');
     }
   };
 
@@ -159,7 +159,7 @@ export function Navbar() {
                       </div>
                       <div className="min-w-0">
                         <p className="text-sm font-semibold text-text-primary truncate">{user?.email}</p>
-                        <p className="text-xs text-text-muted mt-0.5">Free plan</p>
+                        <p className="text-xs text-text-muted mt-0.5">Bepul tarif</p>
                       </div>
                     </div>
                   </div>
@@ -170,7 +170,7 @@ export function Navbar() {
                     style={{ background: 'rgba(99,102,241,0.07)', border: '1px solid rgba(99,102,241,0.12)' }}
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <p className="text-xs font-medium text-text-secondary">Storage</p>
+                      <p className="text-xs font-medium text-text-secondary">Xotira</p>
                       <p className="text-xs text-text-muted">
                         {storagePercent.toFixed(0)}%
                       </p>
@@ -202,7 +202,7 @@ export function Navbar() {
                       )}
                     >
                       <LayoutDashboard className="w-4 h-4" />
-                      Dashboard
+                      Bosh sahifa
                     </Link>
                     <Link
                       to="/settings"
@@ -215,7 +215,7 @@ export function Navbar() {
                       )}
                     >
                       <Settings className="w-4 h-4" />
-                      Settings
+                      Sozlamalar
                     </Link>
 
                     <div className="h-px bg-border-subtle mx-1 my-1" />
@@ -225,7 +225,7 @@ export function Navbar() {
                       className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm text-rose hover:bg-rose-muted transition-all duration-150"
                     >
                       <LogOut className="w-4 h-4" />
-                      Sign out
+                      Chiqish
                     </button>
                   </div>
                 </div>

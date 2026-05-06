@@ -11,34 +11,34 @@ const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100 MB
 
 const STATUS_CONFIG = {
   pending: {
-    label: 'Queued',
+    label: 'Navbatda',
     color: 'text-text-muted',
     bg: 'bg-border-default/40',
     spinner: true,
     spinnerColor: 'border-text-muted border-t-text-secondary',
   },
   encrypting: {
-    label: 'Encrypting',
+    label: 'Shifrlanyapti',
     color: 'text-amber',
     bg: 'bg-amber/10',
     icon: Lock,
     pulse: true,
   },
   uploading: {
-    label: 'Uploading',
+    label: 'Yuklanmoqda',
     color: 'text-accent-light',
     bg: 'bg-accent-muted',
     spinner: true,
     spinnerColor: 'border-accent/30 border-t-accent',
   },
   done: {
-    label: 'Done',
+    label: 'Tayyor',
     color: 'text-emerald',
     bg: 'bg-emerald-muted',
     icon: CheckCircle2,
   },
   error: {
-    label: 'Error',
+    label: 'Xato',
     color: 'text-rose',
     bg: 'bg-rose-muted',
     icon: AlertCircle,
@@ -173,10 +173,10 @@ export function UploadZone({ onUploadComplete, userPassword }) {
       }
 
       onUploadComplete(response.data.file);
-      toast.success(`"${file.name}" encrypted and uploaded`);
+      toast.success(`"${file.name}" shifrlandi va yuklandi`);
     } catch (err) {
       console.error('Upload error:', err);
-      const msg = err.response?.data?.error || 'Upload failed';
+      const msg = err.response?.data?.error || 'Yuklash muvaffaqiyatsiz';
       updateItem(id, { status: 'error', error: msg });
       toast.error(msg);
     }
@@ -280,12 +280,12 @@ export function UploadZone({ onUploadComplete, userPassword }) {
               'text-base font-semibold transition-colors duration-200',
               isDragActive ? 'text-accent-light' : 'text-text-primary'
             )}>
-              {isDragActive ? 'Release to encrypt & upload' : 'Drop files to encrypt & upload'}
+              {isDragActive ? 'Shifrlash va yuklash uchun qo\'yib yuboring' : 'Shifrlash va yuklash uchun fayllarni tashlang'}
             </p>
             <p className="text-sm text-text-muted mt-1.5">
               {isDragActive
-                ? 'Files will be encrypted with AES-256 before transfer'
-                : <>or <span className="text-accent-light font-medium">browse files</span> — up to 100 MB each</>
+                ? 'Fayllar AES-256 bilan shifrlangach uzatiladi'
+                : <>yoki <span className="text-accent-light font-medium">fayllarni tanlang</span> — har biri 100 MB gacha</>
               }
             </p>
           </div>
@@ -299,7 +299,7 @@ export function UploadZone({ onUploadComplete, userPassword }) {
             }}
           >
             <Lock className="w-3 h-3 text-emerald" />
-            <span className="text-xs text-emerald font-medium">End-to-end encrypted before upload</span>
+            <span className="text-xs text-emerald font-medium">Yuklashdan oldin E2E shifrlangan</span>
           </div>
         </div>
       </div>

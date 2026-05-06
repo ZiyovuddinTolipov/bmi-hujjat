@@ -17,13 +17,13 @@ import ProgressBar from '../components/ui/ProgressBar';
 // ── Greeting helper ──────────────────────────────────────────────────────
 function getGreeting() {
   const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+  if (hour < 12) return 'Xayrli tong';
+  if (hour < 17) return 'Xayrli kun';
+  return 'Xayrli kech';
 }
 
 function formatGreetingDate() {
-  return new Date().toLocaleDateString('en-US', {
+  return new Date().toLocaleDateString('uz-UZ', {
     weekday: 'long',
     month: 'long',
     day: 'numeric',
@@ -90,10 +90,10 @@ function EmptyState() {
           style={{ background: 'radial-gradient(circle, rgba(99,102,241,0.15) 0%, transparent 70%)', filter: 'blur(12px)' }}
         />
       </div>
-      <h3 className="text-base font-semibold text-text-primary mb-2">No files yet</h3>
+      <h3 className="text-base font-semibold text-text-primary mb-2">Fayllar yo'q</h3>
       <p className="text-sm text-text-muted max-w-xs">
-        Drop some files into the upload zone above.{' '}
-        <span className="gradient-text font-medium">They'll be encrypted instantly.</span>
+        Yuqoridagi zona ga fayl tashlang.{' '}
+        <span className="gradient-text font-medium">Darhol shifrlangan holda saqlanadi.</span>
       </p>
     </div>
   );
@@ -217,14 +217,14 @@ export function Dashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <StatCard
             icon={Files}
-            label="Total files"
+            label="Jami fayllar"
             value={pagination?.total ?? files.length}
             gradient="linear-gradient(135deg, #6366f1, #8b5cf6)"
             glow="rgba(99,102,241,0.35)"
           />
           <StatCard
             icon={HardDrive}
-            label="Storage used"
+            label="Ishlatilgan xotira"
             value={formatBytes(user?.storageUsed || 0)}
             sub={`of ${formatBytes(user?.storageLimit || 0)}`}
             gradient={
@@ -240,7 +240,7 @@ export function Dashboard() {
           />
           <StatCard
             icon={Shield}
-            label="Encryption"
+            label="Shifrlash"
             value="AES-256"
             sub="Zero-knowledge E2EE"
             gradient="linear-gradient(135deg, #8b5cf6, #7c3aed)"
@@ -255,7 +255,7 @@ export function Dashboard() {
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               <HardDrive className="w-4 h-4 text-text-muted" />
-              <p className="text-sm font-semibold text-text-secondary">Storage Usage</p>
+              <p className="text-sm font-semibold text-text-secondary">Xotira holati</p>
             </div>
             <div className="flex items-center gap-3">
               <p className="text-sm text-text-muted">
@@ -295,7 +295,7 @@ export function Dashboard() {
             >
               <Upload className="w-3.5 h-3.5 text-white" />
             </div>
-            <h2 className="text-base font-semibold text-text-primary">Upload Files</h2>
+            <h2 className="text-base font-semibold text-text-primary">Fayl yuklash</h2>
           </div>
           <UploadZone onUploadComplete={handleUploadComplete} />
         </div>
@@ -312,7 +312,7 @@ export function Dashboard() {
                 <Lock className="w-3.5 h-3.5 text-accent" />
               </div>
               <h2 className="text-base font-semibold text-text-primary">
-                Encrypted Files
+                Shifrlangan fayllar
                 {pagination?.total > 0 && (
                   <span className="ml-2 text-xs font-normal text-text-muted">
                     {pagination.total}
@@ -334,7 +334,7 @@ export function Dashboard() {
                 <Search className="w-3.5 h-3.5 text-text-muted shrink-0" />
                 <input
                   type="text"
-                  placeholder="Search files…"
+                  placeholder="Fayllarni qidirish…"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   onFocus={() => setSearchFocused(true)}
@@ -399,13 +399,13 @@ export function Dashboard() {
               >
                 <Shield className="w-5 h-5 text-rose" />
               </div>
-              <p className="text-text-primary font-semibold mb-1">Failed to load files</p>
-              <p className="text-text-muted text-sm mb-4">Something went wrong. Please try again.</p>
+              <p className="text-text-primary font-semibold mb-1">Fayllar yuklanmadi</p>
+              <p className="text-text-muted text-sm mb-4">Xatolik yuz berdi. Qayta urinib ko'ring.</p>
               <button
                 onClick={() => refetch()}
                 className="text-sm text-accent hover:text-accent-light transition-colors"
               >
-                Try again
+                Qayta urinish
               </button>
             </div>
           ) : filteredFiles.length === 0 && debouncedSearch ? (
@@ -416,8 +416,8 @@ export function Dashboard() {
               >
                 <Search className="w-5 h-5 text-accent" />
               </div>
-              <p className="text-text-primary font-semibold mb-1">No results</p>
-              <p className="text-text-muted text-sm">No files match "{debouncedSearch}"</p>
+              <p className="text-text-primary font-semibold mb-1">Natija yo'q</p>
+              <p className="text-text-muted text-sm">"{debouncedSearch}" bo'yicha fayl topilmadi</p>
             </div>
           ) : files.length === 0 ? (
             <EmptyState />
@@ -449,7 +449,7 @@ export function Dashboard() {
                     onClick={() => setPage((p) => p - 1)}
                     className="px-4 py-2 text-sm rounded-xl border border-border-subtle bg-bg-elevated hover:border-border-default hover:bg-bg-overlay text-text-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150"
                   >
-                    Previous
+                    Oldingi
                   </button>
                   <span className="text-sm text-text-muted px-3 py-2 rounded-xl bg-bg-elevated border border-border-subtle">
                     {page} / {pagination.pages}
@@ -459,7 +459,7 @@ export function Dashboard() {
                     onClick={() => setPage((p) => p + 1)}
                     className="px-4 py-2 text-sm rounded-xl border border-border-subtle bg-bg-elevated hover:border-border-default hover:bg-bg-overlay text-text-secondary disabled:opacity-40 disabled:cursor-not-allowed transition-all duration-150"
                   >
-                    Next
+                    Keyingi
                   </button>
                 </div>
               )}

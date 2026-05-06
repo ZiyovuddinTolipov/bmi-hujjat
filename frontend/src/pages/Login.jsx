@@ -9,9 +9,9 @@ import Input from '../components/ui/Input';
 import toast from 'react-hot-toast';
 
 const FEATURES = [
-  { icon: Shield, label: 'End-to-End Encrypted', desc: 'AES-256-GCM' },
-  { icon: KeyRound, label: 'Zero-Knowledge', desc: 'Server sees nothing' },
-  { icon: Zap, label: 'Client-Side Crypto', desc: 'Files never leave plain' },
+  { icon: Shield, label: 'E2E shifrlash', desc: 'AES-256-GCM' },
+  { icon: KeyRound, label: 'Zero-knowledge', desc: 'Server hech narsani ko\'rmaydi' },
+  { icon: Zap, label: 'Brauzerda shifrlash', desc: 'Fayllar ochiq holda chiqmaydi' },
 ];
 
 export function Login() {
@@ -25,9 +25,9 @@ export function Login() {
 
   const validate = () => {
     const newErrors = {};
-    if (!form.email) newErrors.email = 'Email is required';
-    else if (!/^\S+@\S+\.\S+$/.test(form.email)) newErrors.email = 'Invalid email address';
-    if (!form.password) newErrors.password = 'Password is required';
+    if (!form.email) newErrors.email = 'Email kiritish shart';
+    else if (!/^\S+@\S+\.\S+$/.test(form.email)) newErrors.email = 'Email manzil noto\'g\'ri';
+    if (!form.password) newErrors.password = 'Parol kiritish shart';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -50,12 +50,12 @@ export function Login() {
       const { user, accessToken, refreshToken } = response.data;
       login(user, accessToken, refreshToken);
       navigate('/dashboard');
-      toast.success('Welcome back!');
+      toast.success('Xush kelibsiz!');
     } catch (err) {
-      const msg = err.response?.data?.error || 'Login failed';
+      const msg = err.response?.data?.error || 'Kirish muvaffaqiyatsiz';
       toast.error(msg);
       if (err.response?.status === 401) {
-        setErrors({ password: 'Invalid email or password' });
+        setErrors({ password: 'Email yoki parol noto\'g\'ri' });
         triggerShake();
       }
     } finally {
@@ -119,13 +119,13 @@ export function Login() {
 
           {/* Headline */}
           <h2 className="text-5xl font-bold leading-[1.1] text-text-primary mb-6">
-            Your files.{' '}
-            <span className="gradient-text">Your keys.</span>
+            Sizning fayllaringiz.{' '}
+            <span className="gradient-text">Sizning kalitlaringiz.</span>
             <br />
-            Zero compromise.
+            Mutlaq xavfsizlik.
           </h2>
           <p className="text-text-secondary text-lg leading-relaxed mb-12">
-            Military-grade encryption, entirely in your browser. Not even we can see your files.
+            Harbiy darajadagi shifrlash, to'liq brauzeringizda. Hatto biz ham fayllaringizni ko'ra olmaymiz.
           </p>
 
           {/* Feature badges */}
@@ -182,8 +182,8 @@ export function Login() {
 
           {/* Heading */}
           <div className="mb-8">
-            <h1 className="text-2xl font-bold text-text-primary">Welcome back</h1>
-            <p className="text-text-secondary text-sm mt-1.5">Sign in to your encrypted vault</p>
+            <h1 className="text-2xl font-bold text-text-primary">Xush kelibsiz</h1>
+            <p className="text-text-secondary text-sm mt-1.5">Shifrlangan seyfingizsga kiring</p>
           </div>
 
           {/* Glass card */}
@@ -199,7 +199,7 @@ export function Login() {
               <Input
                 label="Email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder="siz@misol.com"
                 icon={Mail}
                 value={form.email}
                 onChange={(e) => {
@@ -211,9 +211,9 @@ export function Login() {
               />
 
               <Input
-                label="Password"
+                label="Parol"
                 type={showPassword ? 'text' : 'password'}
-                placeholder="Your password"
+                placeholder="Parolingiz"
                 icon={Lock}
                 value={form.password}
                 onChange={(e) => {
@@ -236,7 +236,7 @@ export function Login() {
 
               <Button type="submit" className="w-full mt-2" isLoading={isLoading} size="lg">
                 {!isLoading && <Lock className="w-4 h-4" />}
-                Sign In
+                Kirish
               </Button>
             </form>
           </div>
@@ -244,17 +244,17 @@ export function Login() {
           {/* Footer */}
           <div className="mt-6 space-y-4">
             <p className="text-center text-sm text-text-muted">
-              No account?{' '}
+              Akkauntingiz yo'qmi?{' '}
               <Link
                 to="/register"
                 className="text-accent-light hover:text-accent font-medium transition-colors"
               >
-                Create one free
+                Bepul yarating
               </Link>
             </p>
             <div className="flex items-center justify-center gap-2">
               <div className="w-1.5 h-1.5 rounded-full bg-emerald" />
-              <p className="text-xs text-text-muted">End-to-end encrypted · Zero knowledge · AES-256</p>
+              <p className="text-xs text-text-muted">E2E shifrlangan · Zero-knowledge · AES-256</p>
             </div>
           </div>
         </div>

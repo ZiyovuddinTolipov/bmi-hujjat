@@ -142,17 +142,17 @@ export function Settings() {
 
   const validatePassword = () => {
     const errors = {};
-    if (!passwordForm.currentPassword) errors.currentPassword = 'Required';
+    if (!passwordForm.currentPassword) errors.currentPassword = 'Majburiy';
     if (!passwordForm.newPassword) {
-      errors.newPassword = 'Required';
+      errors.newPassword = 'Majburiy';
     } else {
-      if (passwordForm.newPassword.length < 8) errors.newPassword = 'At least 8 characters';
-      else if (!/[A-Z]/.test(passwordForm.newPassword)) errors.newPassword = 'Must contain uppercase';
-      else if (!/[a-z]/.test(passwordForm.newPassword)) errors.newPassword = 'Must contain lowercase';
-      else if (!/[0-9]/.test(passwordForm.newPassword)) errors.newPassword = 'Must contain number';
+      if (passwordForm.newPassword.length < 8) errors.newPassword = 'Kamida 8 ta belgi';
+      else if (!/[A-Z]/.test(passwordForm.newPassword)) errors.newPassword = 'Katta harf bo\'lishi shart';
+      else if (!/[a-z]/.test(passwordForm.newPassword)) errors.newPassword = 'Kichik harf bo\'lishi shart';
+      else if (!/[0-9]/.test(passwordForm.newPassword)) errors.newPassword = 'Raqam bo\'lishi shart';
     }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      errors.confirmPassword = 'Passwords do not match';
+      errors.confirmPassword = 'Parollar mos kelmaydi';
     }
     setPasswordErrors(errors);
     return Object.keys(errors).length === 0;
@@ -172,7 +172,7 @@ export function Settings() {
 
       setPasswordSuccess(true);
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      toast.success('Password changed. Please log in again.');
+      toast.success('Parol o\'zgartirildi. Qayta kiring.');
 
       // After password change, logout is required (server invalidates tokens)
       setTimeout(() => {
@@ -180,10 +180,10 @@ export function Settings() {
         window.location.href = '/login';
       }, 2000);
     } catch (err) {
-      const msg = err.response?.data?.error || 'Failed to change password';
+      const msg = err.response?.data?.error || 'Parol o\'zgartirib bo\'lmadi';
       toast.error(msg);
       if (err.response?.status === 401) {
-        setPasswordErrors({ currentPassword: 'Incorrect password' });
+        setPasswordErrors({ currentPassword: 'Noto\'g\'ri parol' });
       }
     } finally {
       setIsChangingPassword(false);
@@ -209,26 +209,26 @@ export function Settings() {
         <div className="mb-2">
           <div className="flex items-center gap-2 mb-1">
             <Sparkles className="w-4 h-4 text-accent" />
-            <p className="text-xs font-semibold text-text-muted uppercase tracking-widest">Account</p>
+            <p className="text-xs font-semibold text-text-muted uppercase tracking-widest">Akkount</p>
           </div>
-          <h1 className="text-2xl font-bold text-text-primary">Settings</h1>
-          <p className="text-text-muted text-sm mt-1">Manage your profile and security</p>
+          <h1 className="text-2xl font-bold text-text-primary">Sozlamalar</h1>
+          <p className="text-text-muted text-sm mt-1">Profil va xavfsizlikni boshqarish</p>
         </div>
 
         {/* ── Profile ──────────────────────────────────────────────── */}
         <SectionCard>
-          <SectionHeader icon={User} title="Profile" iconGradient="linear-gradient(135deg, #6366f1, #8b5cf6)" />
+          <SectionHeader icon={User} title="Profil" iconGradient="linear-gradient(135deg, #6366f1, #8b5cf6)" />
           <div className="px-6 py-2">
             <InfoRow
               icon={User}
-              label="Email address"
+              label="Email manzil"
               value={currentUser?.email || '—'}
             />
             <InfoRow
               icon={Calendar}
-              label="Member since"
+              label="A'zo bo'lgan sana"
               value={currentUser?.createdAt
-                ? new Date(currentUser.createdAt).toLocaleDateString('en-US', {
+                ? new Date(currentUser.createdAt).toLocaleDateString('uz-UZ', {
                     month: 'long',
                     day: 'numeric',
                     year: 'numeric',
@@ -237,7 +237,7 @@ export function Settings() {
             />
             <InfoRow
               icon={Calendar}
-              label="Last login"
+              label="Oxirgi kirish"
               value={currentUser?.lastLoginAt
                 ? new Date(currentUser.lastLoginAt).toLocaleString()
                 : '—'}
@@ -247,7 +247,7 @@ export function Settings() {
 
         {/* ── Storage ──────────────────────────────────────────────── */}
         <SectionCard>
-          <SectionHeader icon={HardDrive} title="Storage" iconGradient="linear-gradient(135deg, #10b981, #059669)" />
+          <SectionHeader icon={HardDrive} title="Xotira" iconGradient="linear-gradient(135deg, #10b981, #059669)" />
           <div className="px-6 py-5">
             <div className="flex items-center gap-6">
               {/* Circular gauge */}
@@ -260,7 +260,7 @@ export function Settings() {
                     {formatBytes(currentUser?.storageUsed || 0)}
                   </p>
                   <p className="text-sm text-text-muted">
-                    of {formatBytes(currentUser?.storageLimit || 0)} used
+                    {formatBytes(currentUser?.storageLimit || 0)} dan ishlatilgan
                   </p>
                 </div>
                 {/* Bar */}
@@ -277,10 +277,10 @@ export function Settings() {
                   'text-emerald'
                 )}>
                   {storagePercent >= 90
-                    ? 'Almost full — consider deleting old files'
+                    ? 'Xotira to\'lib qolmoqda — eski fayllarni o\'chiring'
                     : storagePercent >= 70
-                    ? 'Getting full'
-                    : 'Plenty of space available'}
+                    ? 'Xotira dolmoqda'
+                    : 'Yetarli bo\'sh joy bor'}
                 </p>
               </div>
             </div>
@@ -289,7 +289,7 @@ export function Settings() {
 
         {/* ── Security ─────────────────────────────────────────────── */}
         <SectionCard>
-          <SectionHeader icon={Shield} title="Security & Encryption" iconGradient="linear-gradient(135deg, #8b5cf6, #7c3aed)" />
+          <SectionHeader icon={Shield} title="Xavfsizlik va shifrlash" iconGradient="linear-gradient(135deg, #8b5cf6, #7c3aed)" />
           <div className="px-6 py-5 space-y-3">
             {/* E2EE badge */}
             <div
@@ -300,8 +300,8 @@ export function Settings() {
                 <CheckCircle2 className="w-4 h-4 text-emerald" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-emerald">End-to-end encrypted</p>
-                <p className="text-xs text-text-muted mt-0.5">AES-256-GCM with PBKDF2 key derivation</p>
+                <p className="text-sm font-semibold text-emerald">E2E shifrlangan</p>
+                <p className="text-xs text-text-muted mt-0.5">AES-256-GCM, PBKDF2 kalit hosil qilish</p>
               </div>
             </div>
 
@@ -314,8 +314,8 @@ export function Settings() {
                 <KeyRound className="w-4 h-4 text-accent-light" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-text-primary">Zero-knowledge architecture</p>
-                <p className="text-xs text-text-muted mt-0.5">Server never sees your plaintext files or filenames</p>
+                <p className="text-sm font-semibold text-text-primary">Zero-knowledge arxitekturasi</p>
+                <p className="text-xs text-text-muted mt-0.5">Server fayllaringizni va nomlarini hech qachon ko'rmaydi</p>
               </div>
             </div>
           </div>
@@ -323,7 +323,7 @@ export function Settings() {
 
         {/* ── Change password ───────────────────────────────────────── */}
         <SectionCard>
-          <SectionHeader icon={Lock} title="Change Password" iconGradient="linear-gradient(135deg, #f59e0b, #d97706)" />
+          <SectionHeader icon={Lock} title="Parolni o'zgartirish" iconGradient="linear-gradient(135deg, #f59e0b, #d97706)" />
           <div className="px-6 py-5">
             {passwordSuccess ? (
               <div
@@ -331,14 +331,14 @@ export function Settings() {
                 style={{ background: 'rgba(16,185,129,0.07)', border: '1px solid rgba(16,185,129,0.18)' }}
               >
                 <CheckCircle2 className="w-5 h-5 text-emerald shrink-0" />
-                <p className="text-sm text-emerald">Password changed successfully. Redirecting to login…</p>
+                <p className="text-sm text-emerald">Parol muvaffaqiyatli o'zgartirildi. Kirish sahifasiga yo'naltirilmoqda…</p>
               </div>
             ) : (
               <form onSubmit={handleChangePassword} className="space-y-4">
                 <Input
-                  label="Current Password"
+                  label="Joriy parol"
                   type={showPasswords.current ? 'text' : 'password'}
-                  placeholder="Your current password"
+                  placeholder="Joriy parolingiz"
                   icon={Lock}
                   value={passwordForm.currentPassword}
                   onChange={(e) => {
@@ -360,9 +360,9 @@ export function Settings() {
                 />
 
                 <Input
-                  label="New Password"
+                  label="Yangi parol"
                   type={showPasswords.new ? 'text' : 'password'}
-                  placeholder="At least 8 characters"
+                  placeholder="Kamida 8 ta belgi"
                   icon={Lock}
                   value={passwordForm.newPassword}
                   onChange={(e) => {
@@ -384,9 +384,9 @@ export function Settings() {
                 />
 
                 <Input
-                  label="Confirm New Password"
+                  label="Yangi parolni tasdiqlash"
                   type={showPasswords.confirm ? 'text' : 'password'}
-                  placeholder="Repeat new password"
+                  placeholder="Yangi parolni takrorlang"
                   icon={Lock}
                   value={passwordForm.confirmPassword}
                   onChange={(e) => {
@@ -414,13 +414,13 @@ export function Settings() {
                 >
                   <AlertCircle className="w-4 h-4 text-amber shrink-0 mt-0.5" />
                   <p className="text-xs text-amber leading-relaxed">
-                    Changing your password will log you out of all sessions. You will need to re-download any files after re-logging in, as keys are derived from your password.
+                    Parolni o'zgartirish barcha sessiyalardan chiqishga olib keladi. Qayta kirganingizdan so'ng fayllarni qayta yuklab olishingiz kerak bo'ladi, chunki kalitlar paroldan hosil qilinadi.
                   </p>
                 </div>
 
                 <Button type="submit" isLoading={isChangingPassword} className="w-full">
                   {!isChangingPassword && <Lock className="w-4 h-4" />}
-                  Change Password
+                  Parolni o'zgartirish
                 </Button>
               </form>
             )}
@@ -442,18 +442,18 @@ export function Settings() {
             >
               <AlertTriangle className="w-4 h-4 text-white" />
             </div>
-            <h2 className="text-sm font-semibold text-rose">Danger Zone</h2>
+            <h2 className="text-sm font-semibold text-rose">Xavfli zona</h2>
           </div>
           <div className="px-6 py-5">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-text-primary">Delete account</p>
+                <p className="text-sm font-medium text-text-primary">Akkountni o'chirish</p>
                 <p className="text-xs text-text-muted mt-0.5">
-                  Permanently delete your account and all encrypted files
+                  Akkount va barcha shifrlangan fayllarni butunlay o'chirish
                 </p>
               </div>
               <Button variant="danger" size="sm" disabled>
-                Delete Account
+                Akkountni o'chirish
               </Button>
             </div>
           </div>

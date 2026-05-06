@@ -46,14 +46,14 @@ export function ShareDownload() {
           setDecryptedName(name);
           setDecryptedMime(mime);
         } catch {
-          setDecryptedName('Encrypted file');
+          setDecryptedName('Shifrlangan fayl');
           setDecryptedMime('application/octet-stream');
         }
       } catch (err) {
         if (err.response?.data?.requiresPassword) {
           setRequiresPassword(true);
         } else {
-          setError(err.response?.data?.error || 'Share link not found or expired');
+          setError(err.response?.data?.error || 'Havola topilmadi yoki muddati o\'tgan');
         }
       } finally {
         setIsLoading(false);
@@ -81,11 +81,11 @@ export function ShareDownload() {
         setDecryptedName(name);
         setDecryptedMime(mime);
       } catch {
-        setDecryptedName('Encrypted file');
+        setDecryptedName('Shifrlangan fayl');
         setDecryptedMime('application/octet-stream');
       }
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Invalid password');
+      toast.error(err.response?.data?.error || 'Noto\'g\'ri parol');
     } finally {
       setIsLoading(false);
     }
@@ -110,10 +110,10 @@ export function ShareDownload() {
       a.click();
       URL.revokeObjectURL(url);
 
-      toast.success('File downloaded and decrypted');
+      toast.success('Fayl yuklab olindi va shifridan chiqarildi');
     } catch (err) {
       console.error('Download error:', err);
-      toast.error(err.response?.data?.error || 'Download failed');
+      toast.error(err.response?.data?.error || 'Yuklab olish muvaffaqiyatsiz');
     } finally {
       setIsDownloading(false);
     }
@@ -185,7 +185,7 @@ export function ShareDownload() {
               <div
                 className="w-12 h-12 rounded-full border-2 border-accent/20 border-t-accent animate-spin mx-auto mb-4"
               />
-              <p className="text-text-muted text-sm">Fetching encrypted file…</p>
+              <p className="text-text-muted text-sm">Shifrlangan fayl yuklanmoqda…</p>
             </div>
           )}
 
@@ -198,7 +198,7 @@ export function ShareDownload() {
               >
                 <AlertCircle className="w-6 h-6 text-rose" />
               </div>
-              <p className="font-semibold text-text-primary mb-2">Link unavailable</p>
+              <p className="font-semibold text-text-primary mb-2">Havola mavjud emas</p>
               <p className="text-sm text-text-muted leading-relaxed">{error}</p>
             </div>
           )}
@@ -216,14 +216,14 @@ export function ShareDownload() {
                 >
                   <Lock className="w-6 h-6 text-accent-light" />
                 </div>
-                <p className="font-semibold text-text-primary">Password Required</p>
-                <p className="text-sm text-text-muted mt-1">This file is password protected</p>
+                <p className="font-semibold text-text-primary">Parol talab qilinadi</p>
+                <p className="text-sm text-text-muted mt-1">Bu fayl parol bilan himoyalangan</p>
               </div>
               <form onSubmit={handlePasswordSubmit} className="space-y-4">
                 <Input
-                  label="Password"
+                  label="Parol"
                   type="password"
-                  placeholder="Enter share password"
+                  placeholder="Ulashish parolini kiriting"
                   icon={Lock}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -231,7 +231,7 @@ export function ShareDownload() {
                 />
                 <Button type="submit" className="w-full" isLoading={isLoading} size="lg">
                   {!isLoading && <Lock className="w-4 h-4" />}
-                  Unlock File
+                  Faylni ochish
                 </Button>
               </form>
             </div>
@@ -256,7 +256,7 @@ export function ShareDownload() {
                   className="font-semibold text-text-primary text-base mb-1 max-w-[240px] mx-auto truncate"
                   title={decryptedName}
                 >
-                  {decryptedName || 'Encrypted file'}
+                  {decryptedName || 'Shifrlangan fayl'}
                 </p>
 
                 <div className="flex items-center justify-center gap-1.5 text-sm text-text-muted">
@@ -272,7 +272,7 @@ export function ShareDownload() {
               >
                 <CheckCircle2 className="w-4 h-4 text-emerald shrink-0" />
                 <p className="text-xs text-emerald leading-snug">
-                  File will be decrypted locally in your browser
+                  Fayl brauzeringizda mahalliy ravishda shifrdan chiqariladi
                 </p>
               </div>
 
@@ -283,7 +283,7 @@ export function ShareDownload() {
                 onClick={handleDownload}
               >
                 {!isDownloading && <Download className="w-4 h-4" />}
-                {isDownloading ? 'Decrypting…' : 'Download File'}
+                {isDownloading ? 'Shifrdan chiqarilmoqda…' : 'Faylni yuklab olish'}
               </Button>
             </div>
           )}
@@ -292,7 +292,7 @@ export function ShareDownload() {
         {/* Footer */}
         <div className="flex items-center justify-center gap-2 mt-6">
           <div className="w-1.5 h-1.5 rounded-full bg-emerald" />
-          <p className="text-xs text-text-muted">Secured with end-to-end encryption</p>
+          <p className="text-xs text-text-muted">E2E shifrlash bilan himoyalangan</p>
         </div>
       </div>
     </div>

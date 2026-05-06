@@ -70,7 +70,7 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
       onNameDecrypted?.(file._id || file.id, name);
       return { name, mime };
     } catch {
-      return { name: 'Encrypted file', mime: 'application/octet-stream' };
+      return { name: 'Shifrlangan fayl', mime: 'application/octet-stream' };
     }
   };
 
@@ -94,10 +94,10 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
       a.click();
       URL.revokeObjectURL(url);
 
-      toast.success('File decrypted and downloaded');
+      toast.success('Fayl shifrdan chiqarildi va yuklab olindi');
     } catch (err) {
       console.error('Download error:', err);
-      toast.error('Download failed: ' + (err.response?.data?.error || err.message));
+      toast.error('Yuklab olish muvaffaqiyatsiz: ' + (err.response?.data?.error || err.message));
     } finally {
       setIsDownloading(false);
     }
@@ -111,9 +111,9 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
         updateUser({ storageUsed: Math.max(0, (user.storageUsed || 0) - file.fileSize) });
       }
       onDelete(file._id || file.id);
-      toast.success('File deleted');
+      toast.success('Fayl o\'chirildi');
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Delete failed');
+      toast.error(err.response?.data?.error || 'O\'chirib bo\'lmadi');
     } finally {
       setIsDeleting(false);
       setDeleteConfirmOpen(false);
@@ -137,9 +137,9 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
 
       const response = await filesApi.createShare(file._id || file.id, shareData);
       setShareLink(response.data.shareLink);
-      toast.success('Share link created');
+      toast.success('Ulashish havolasi yaratildi');
     } catch (err) {
-      toast.error(err.response?.data?.error || 'Failed to create share link');
+      toast.error(err.response?.data?.error || 'Havola yaratib bo\'lmadi');
     } finally {
       setIsSharing(false);
     }
@@ -150,7 +150,7 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
       navigator.clipboard.writeText(shareLink.url);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-      toast.success('Link copied to clipboard');
+      toast.success('Havola nusxalandi');
     }
   };
 
@@ -231,14 +231,14 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm text-text-secondary hover:text-text-primary hover:bg-white/[0.04] transition-colors"
                 >
                   <Download className="w-3.5 h-3.5" />
-                  Download
+                  Yuklab olish
                 </button>
                 <button
                   onClick={() => { setShareModalOpen(true); setMenuOpen(false); }}
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm text-text-secondary hover:text-text-primary hover:bg-white/[0.04] transition-colors"
                 >
                   <Share2 className="w-3.5 h-3.5" />
-                  Share
+                  Ulashish
                 </button>
                 <div className="h-px bg-border-subtle mx-2" />
                 <button
@@ -246,7 +246,7 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
                   className="w-full flex items-center gap-2.5 px-3 py-2.5 text-sm text-rose hover:bg-rose-muted transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  Delete
+                  O'chirish
                 </button>
               </div>
             )}
@@ -299,7 +299,7 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
             ) : (
               <Download className="w-3.5 h-3.5" />
             )}
-            {isDownloading ? 'Decrypting…' : 'Download'}
+            {isDownloading ? 'Shifrdan chiqarilmoqda…' : 'Yuklab olish'}
           </button>
 
           <button
@@ -307,7 +307,7 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
             className="flex-1 flex items-center justify-center gap-1.5 py-2 rounded-lg text-xs font-medium text-text-muted hover:text-accent hover:bg-accent-muted transition-all duration-150"
           >
             <Share2 className="w-3.5 h-3.5" />
-            Share
+            Ulashish
           </button>
 
           <button
@@ -320,18 +320,17 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
       </div>
 
       {/* ── Delete confirmation modal ──────────────────────────────── */}
-      <Modal isOpen={deleteConfirmOpen} onClose={() => setDeleteConfirmOpen(false)} title="Delete File" size="sm">
+      <Modal isOpen={deleteConfirmOpen} onClose={() => setDeleteConfirmOpen(false)} title="Faylni o'chirish" size="sm">
         <div className="space-y-5">
           <p className="text-text-secondary text-sm leading-relaxed">
-            Are you sure you want to permanently delete{' '}
             <span className="text-text-primary font-semibold">
-              {decryptedName || 'this file'}
+              {decryptedName || 'bu faylni'}
             </span>
-            ? This cannot be undone.
+            {' '}ni butunlay o'chirishni tasdiqlaysizmi? Bu amalni ortga qaytarib bo'lmaydi.
           </p>
           <div className="flex gap-3">
             <Button variant="secondary" className="flex-1" onClick={() => setDeleteConfirmOpen(false)}>
-              Cancel
+              Bekor qilish
             </Button>
             <Button
               variant="danger"
@@ -340,7 +339,7 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
               onClick={handleDelete}
             >
               {!isDeleting && <Trash2 className="w-4 h-4" />}
-              Delete
+              O'chirish
             </Button>
           </div>
         </div>
@@ -354,7 +353,7 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
           setShareLink(null);
           setShareConfig({ expiresIn: 1440, password: '', maxDownloads: '' });
         }}
-        title="Share File"
+        title="Faylni ulashish"
       >
         {shareLink ? (
           <div className="space-y-5">
@@ -366,10 +365,10 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
                 <Share2 className="w-4 h-4 text-emerald" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-emerald">Share link created!</p>
+                <p className="text-sm font-semibold text-emerald">Ulashish havolasi yaratildi!</p>
                 <p className="text-xs text-text-muted mt-0.5">
-                  Expires: {new Date(shareLink.expiresAt).toLocaleString()}
-                  {shareLink.maxDownloads && ` · Max downloads: ${shareLink.maxDownloads}`}
+                  Muddati: {new Date(shareLink.expiresAt).toLocaleString()}
+                  {shareLink.maxDownloads && ` · Maks. yuklab olish: ${shareLink.maxDownloads}`}
                 </p>
               </div>
             </div>
@@ -390,39 +389,39 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
               variant="secondary"
               onClick={() => { setShareModalOpen(false); setShareLink(null); }}
             >
-              Done
+              Tayyor
             </Button>
           </div>
         ) : (
           <div className="space-y-4">
             <div>
               <label className="block text-xs font-semibold text-text-secondary uppercase tracking-wider mb-2">
-                Expires in
+                Amal qilish muddati
               </label>
               <select
                 value={shareConfig.expiresIn}
                 onChange={(e) => setShareConfig((s) => ({ ...s, expiresIn: e.target.value }))}
                 className="w-full bg-bg-elevated border border-border-default rounded-xl px-4 py-3 text-sm text-text-primary focus:outline-none focus:border-border-focus focus:ring-2 focus:ring-accent/15 transition-all"
               >
-                <option value={60}>1 hour</option>
-                <option value={1440}>1 day</option>
-                <option value={10080}>7 days</option>
-                <option value={43200}>30 days</option>
+                <option value={60}>1 soat</option>
+                <option value={1440}>1 kun</option>
+                <option value={10080}>7 kun</option>
+                <option value={43200}>30 kun</option>
               </select>
             </div>
 
             <Input
-              label="Password (optional)"
+              label="Parol (ixtiyoriy)"
               type="password"
-              placeholder="Leave empty for no password"
+              placeholder="Parols iz qoldiring"
               value={shareConfig.password}
               onChange={(e) => setShareConfig((s) => ({ ...s, password: e.target.value }))}
             />
 
             <Input
-              label="Max downloads (optional)"
+              label="Maks. yuklab olish (ixtiyoriy)"
               type="number"
-              placeholder="Leave empty for unlimited"
+              placeholder="Cheksiz uchun bo'sh qoldiring"
               min="1"
               value={shareConfig.maxDownloads}
               onChange={(e) => setShareConfig((s) => ({ ...s, maxDownloads: e.target.value }))}
@@ -430,11 +429,11 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
 
             <div className="flex gap-3 pt-1">
               <Button variant="secondary" className="flex-1" onClick={() => setShareModalOpen(false)}>
-                Cancel
+                Bekor qilish
               </Button>
               <Button className="flex-1" isLoading={isSharing} onClick={handleShare}>
                 {!isSharing && <Share2 className="w-4 h-4" />}
-                Create Link
+                Havola yaratish
               </Button>
             </div>
           </div>
