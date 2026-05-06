@@ -1,5 +1,5 @@
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Shield, LogOut, Settings, LayoutDashboard, ChevronDown, Bell } from 'lucide-react';
+import { Shield, LogOut, Settings, LayoutDashboard, ChevronDown, Bell, ShieldCheck } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { clsx } from 'clsx';
 import { useAuthStore } from '../hooks/useAuth';
@@ -217,6 +217,22 @@ export function Navbar() {
                       <Settings className="w-4 h-4" />
                       Sozlamalar
                     </Link>
+
+                    {user?.isAdmin && (
+                      <Link
+                        to="/admin"
+                        onClick={() => setMenuOpen(false)}
+                        className={clsx(
+                          'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm transition-all duration-150',
+                          location.pathname === '/admin'
+                            ? 'text-accent bg-accent-muted'
+                            : 'text-text-secondary hover:text-text-primary hover:bg-white/[0.04]'
+                        )}
+                      >
+                        <ShieldCheck className="w-4 h-4" />
+                        Admin panel
+                      </Link>
+                    )}
 
                     <div className="h-px bg-border-subtle mx-1 my-1" />
 
