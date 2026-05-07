@@ -17,6 +17,8 @@ const register = async (req, res) => {
       return res.status(409).json({ error: 'Email already registered' });
     }
 
+    const keySalt = require('crypto').randomBytes(32).toString('base64');
+
     const [passwordHash, freePlan] = await Promise.all([
       bcrypt.hash(password, BCRYPT_ROUNDS),
       Plan.findOne({ name: 'free' }),
@@ -30,6 +32,7 @@ const register = async (req, res) => {
       storageLimit,
       planId: freePlan?._id || null,
       planName: 'free',
+      keySalt,
     });
 
     await user.save();
@@ -50,6 +53,7 @@ const register = async (req, res) => {
         planName: user.planName,
         createdAt: user.createdAt,
       },
+      keySalt,
       accessToken,
       refreshToken,
     });
@@ -63,7 +67,7 @@ const login = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    const user = await User.findOne({ email }).select('+passwordHash +refreshToken');
+    const user = await User.findOne({ email }).select('+passwordHash +refreshToken +keySalt');
     if (!user || !user.isActive) {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
@@ -91,6 +95,7 @@ const login = async (req, res) => {
         createdAt: user.createdAt,
         lastLoginAt: new Date(),
       },
+      keySalt: user.keySalt,
       accessToken,
       refreshToken,
     });
@@ -182,23 +187,30 @@ const getMe = async (req, res) => {
 
 const changePassword = async (req, res) => {
   try {
-    const { currentPassword, newPassword } = req.body;
+    const { currentPassword, newPassword, newKeySalt, reEncryptedKeys } = req.body;
 
     const user = await User.findById(req.userId).select('+passwordHash');
-    if (!user) {
-      return res.status(404).json({ error: 'User not found' });
-    }
+    if (!user) return res.status(404).json({ error: 'User not found' });
 
     const isValid = await bcrypt.compare(currentPassword, user.passwordHash);
-    if (!isValid) {
-      return res.status(401).json({ error: 'Current password is incorrect' });
-    }
+    if (!isValid) return res.status(401).json({ error: 'Current password is incorrect' });
 
     const newHash = await bcrypt.hash(newPassword, BCRYPT_ROUNDS);
-    await User.findByIdAndUpdate(user._id, {
-      passwordHash: newHash,
-      refreshToken: null,
-    });
+
+    const userUpdate = { passwordHash: newHash, refreshToken: null };
+    if (newKeySalt) userUpdate.keySalt = newKeySalt;
+    await User.findByIdAndUpdate(user._id, userUpdate);
+
+    if (reEncryptedKeys && reEncryptedKeys.length > 0) {
+      const { File } = require('../models/File');
+      const bulkOps = reEncryptedKeys.map(({ fileId, encryptedKey, keyIv }) => ({
+        updateOne: {
+          filter: { _id: fileId, userId: req.userId },
+          update: { encryptedKey, keyIv },
+        },
+      }));
+      await File.bulkWrite(bulkOps);
+    }
 
     res.json({ message: 'Password changed successfully. Please log in again.' });
   } catch (err) {

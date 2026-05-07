@@ -6,9 +6,9 @@ import {
   KeyRound, AlertTriangle
 } from 'lucide-react';
 import { clsx } from 'clsx';
-import { authApi } from '../lib/api';
+import { authApi, filesApi } from '../lib/api';
 import { useAuthStore } from '../hooks/useAuth';
-import { formatBytes } from '../lib/crypto';
+import { deriveKey, wrapKey, unwrapKey, generateSalt, base64ToBuffer, bufferToBase64, formatBytes } from '../lib/crypto';
 import Navbar from '../components/Navbar';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -165,16 +165,38 @@ export function Settings() {
     setIsChangingPassword(true);
     setPasswordSuccess(false);
     try {
+      const keySalt = user?.keySalt;
+      if (!keySalt) throw new Error('Missing keySalt');
+
+      const oldSaltBytes = base64ToBuffer(keySalt);
+      const oldWrappingKey = await deriveKey(passwordForm.currentPassword, oldSaltBytes);
+
+      const newSaltBytes = generateSalt();
+      const newKeySalt = bufferToBase64(newSaltBytes);
+      const newWrappingKey = await deriveKey(passwordForm.newPassword, newSaltBytes);
+
+      const { data: fileKeys } = await filesApi.getKeys();
+      const reEncryptedKeys = await Promise.all(
+        fileKeys.map(async (file) => {
+          if (!file.keyIv) return null;
+          const rawKey = await unwrapKey(file.encryptedKey, file.keyIv, oldWrappingKey);
+          const { wrappedKey, iv: newKeyIv } = await wrapKey(rawKey, newWrappingKey);
+          return { fileId: file._id, encryptedKey: wrappedKey, keyIv: newKeyIv };
+        })
+      );
+      const validKeys = reEncryptedKeys.filter(Boolean);
+
       await authApi.changePassword({
         currentPassword: passwordForm.currentPassword,
         newPassword: passwordForm.newPassword,
+        newKeySalt,
+        reEncryptedKeys: validKeys,
       });
 
       setPasswordSuccess(true);
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
       toast.success('Parol o\'zgartirildi. Qayta kiring.');
 
-      // After password change, logout is required (server invalidates tokens)
       setTimeout(() => {
         logout();
         window.location.href = '/login';

@@ -111,6 +111,7 @@ export const filesApi = {
     }),
   delete: (id) => api.delete(`/api/files/${id}`),
   createShare: (id, data) => api.post(`/api/files/${id}/share`, data),
+  getKeys: () => api.get('/api/files/keys'),
 };
 
 // Share API (public)

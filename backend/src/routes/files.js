@@ -11,6 +11,7 @@ const {
   downloadFile,
   deleteFile,
   createShareLink,
+  getAllFileKeys,
 } = require('../controllers/fileController');
 const { fileIdValidator, shareValidators } = require('../utils/validators');
 
@@ -39,6 +40,7 @@ const upload = multer({
 });
 
 router.get('/', authenticate, listFiles);
+router.get('/keys', authenticate, getAllFileKeys);
 router.post('/upload', authenticate, uploadLimiter, upload.single('file'), uploadFile);
 router.get('/:id/download', authenticate, fileIdValidator, downloadFile);
 router.delete('/:id', authenticate, fileIdValidator, deleteFile);

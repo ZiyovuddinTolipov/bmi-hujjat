@@ -15,10 +15,9 @@ const uploadFile = async (req, res) => {
       return res.status(400).json({ error: 'No file uploaded' });
     }
 
-    const { encryptedKey, iv, originalName, mimeType, nameIv, mimeIv } = req.body;
+    const { encryptedKey, iv, originalName, mimeType, nameIv, mimeIv, keyIv } = req.body;
 
     if (!encryptedKey || !iv || !originalName || !mimeType || !nameIv || !mimeIv) {
-      // Clean up uploaded file
       fs.unlinkSync(req.file.path);
       return res.status(400).json({
         error: 'Missing required encryption metadata: encryptedKey, iv, originalName, mimeType, nameIv, mimeIv',
@@ -54,14 +53,15 @@ const uploadFile = async (req, res) => {
 
     const fileDoc = new File({
       userId: req.userId,
-      originalName,       // encrypted
+      originalName,
       fileSize,
-      mimeType,           // encrypted
+      mimeType,
       storagePath: req.file.filename,
       encryptedKey,
       iv,
       nameIv,
       mimeIv,
+      keyIv: keyIv || null,
       checksum,
     });
 
@@ -81,6 +81,7 @@ const uploadFile = async (req, res) => {
         iv: fileDoc.iv,
         nameIv: fileDoc.nameIv,
         mimeIv: fileDoc.mimeIv,
+        keyIv: fileDoc.keyIv,
         createdAt: fileDoc.createdAt,
       },
     });
@@ -210,11 +211,7 @@ const deleteFile = async (req, res) => {
 
 const createShareLink = async (req, res) => {
   try {
-    const { expiresIn = 60 * 24, password, maxDownloads, encryptedKey, iv } = req.body;
-
-    if (!encryptedKey || !iv) {
-      return res.status(400).json({ error: 'encryptedKey and iv required for share link' });
-    }
+    const { expiresIn = 60 * 24, password, maxDownloads } = req.body;
 
     const file = await File.findOne({
       _id: req.params.id,
@@ -241,8 +238,6 @@ const createShareLink = async (req, res) => {
       passwordHash,
       maxDownloads: maxDownloads || null,
       createdBy: req.userId,
-      encryptedKey,
-      iv,
     });
 
     await shareLink.save();
@@ -300,7 +295,7 @@ const getSharedFile = async (req, res) => {
       return res.status(404).json({ error: 'File no longer available' });
     }
 
-    // Return metadata for the client to prepare decryption
+    // Return metadata for the client to prepare decryption — key lives in URL hash, not here
     if (req.query.info === 'true') {
       return res.json({
         file: {
@@ -309,8 +304,7 @@ const getSharedFile = async (req, res) => {
           mimeType: file.mimeType,
           nameIv: file.nameIv,
           mimeIv: file.mimeIv,
-          encryptedKey: shareLink.encryptedKey,
-          iv: shareLink.iv,
+          iv: file.iv,
         },
       });
     }
@@ -327,8 +321,7 @@ const getSharedFile = async (req, res) => {
       $inc: { downloadCount: 1 },
     });
 
-    res.setHeader('X-Encrypted-Key', shareLink.encryptedKey);
-    res.setHeader('X-IV', shareLink.iv);
+    res.setHeader('X-IV', file.iv);
     res.setHeader('X-Name-IV', file.nameIv);
     res.setHeader('X-Mime-IV', file.mimeIv);
     res.setHeader('X-File-Size', file.fileSize);
@@ -343,6 +336,18 @@ const getSharedFile = async (req, res) => {
   }
 };
 
+const getAllFileKeys = async (req, res) => {
+  try {
+    const files = await File.find({ userId: req.userId, isDeleted: false })
+      .select('_id encryptedKey keyIv')
+      .lean();
+    res.json(files);
+  } catch (err) {
+    console.error('Get file keys error:', err);
+    res.status(500).json({ error: 'Failed to fetch file keys' });
+  }
+};
+
 module.exports = {
   uploadFile,
   listFiles,
@@ -350,4 +355,5 @@ module.exports = {
   deleteFile,
   createShareLink,
   getSharedFile,
+  getAllFileKeys,
 };
