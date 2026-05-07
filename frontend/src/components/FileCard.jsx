@@ -5,7 +5,7 @@ import {
   MoreVertical, X, Copy, Check
 } from 'lucide-react';
 import { clsx } from 'clsx';
-import { importKey, decryptFile, decryptString, formatBytes } from '../lib/crypto';
+import { importKey, unwrapKey, exportKey, decryptFile, decryptString, getSessionWrappingKey, formatBytes } from '../lib/crypto';
 import { filesApi } from '../lib/api';
 import { useAuthStore } from '../hooks/useAuth';
 import Modal from './ui/Modal';
@@ -57,10 +57,19 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
   const [decryptedMime, setDecryptedMime] = useState(null);
   const { updateUser, user } = useAuthStore();
 
+  const getFileKey = async () => {
+    if (file.keyIv) {
+      const wrappingKey = await getSessionWrappingKey();
+      if (!wrappingKey) throw new Error('Session tugadi. Qaytadan kiring.');
+      return unwrapKey(file.encryptedKey, file.keyIv, wrappingKey);
+    }
+    return importKey(file.encryptedKey);
+  };
+
   const decryptMetadata = async () => {
     if (decryptedName) return { name: decryptedName, mime: decryptedMime };
     try {
-      const fileKey = await importKey(file.encryptedKey);
+      const fileKey = await getFileKey();
       const [name, mime] = await Promise.all([
         decryptString(file.originalName, fileKey, file.nameIv),
         decryptString(file.mimeType, fileKey, file.mimeIv),
@@ -78,7 +87,7 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
     setIsDownloading(true);
     try {
       const { name, mime } = await decryptMetadata();
-      const fileKey = await importKey(file.encryptedKey);
+      const fileKey = await getFileKey();
       const response = await filesApi.download(file._id || file.id);
 
       const encryptedBuffer = response.data;
@@ -123,10 +132,11 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
   const handleShare = async () => {
     setIsSharing(true);
     try {
+      const fileKey = await getFileKey();
+      const rawKey = await exportKey(fileKey);
+
       const shareData = {
         expiresIn: parseInt(shareConfig.expiresIn) || 1440,
-        encryptedKey: file.encryptedKey,
-        iv: file.iv,
       };
       if (shareConfig.password.trim()) {
         shareData.password = shareConfig.password;
@@ -136,7 +146,8 @@ export function FileCard({ file, onDelete, onShare, onNameDecrypted }) {
       }
 
       const response = await filesApi.createShare(file._id || file.id, shareData);
-      setShareLink(response.data.shareLink);
+      const link = response.data.shareLink;
+      setShareLink({ ...link, url: `${link.url}#${rawKey}` });
       toast.success('Ulashish havolasi yaratildi');
     } catch (err) {
       toast.error(err.response?.data?.error || 'Havola yaratib bo\'lmadi');

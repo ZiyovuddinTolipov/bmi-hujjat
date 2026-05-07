@@ -48,6 +48,9 @@ const userSchema = new mongoose.Schema(
     lastLoginAt: {
       type: Date,
     },
+    keySalt: {
+      type: String,
+    },
   },
   {
     timestamps: true,

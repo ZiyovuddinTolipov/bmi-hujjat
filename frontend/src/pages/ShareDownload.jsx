@@ -29,6 +29,8 @@ export function ShareDownload() {
   const [decryptedName, setDecryptedName] = useState(null);
   const [decryptedMime, setDecryptedMime] = useState(null);
 
+  const getRawKeyFromHash = () => window.location.hash.slice(1) || null;
+
   useEffect(() => {
     const loadInfo = async () => {
       try {
@@ -36,9 +38,11 @@ export function ShareDownload() {
         const { file } = response.data;
         setFileInfo(file);
 
-        // Decrypt metadata client-side
+        // Decrypt metadata client-side using key from URL hash
         try {
-          const fileKey = await importKey(file.encryptedKey);
+          const rawKey = getRawKeyFromHash();
+          if (!rawKey) throw new Error('No key in URL');
+          const fileKey = await importKey(rawKey);
           const [name, mime] = await Promise.all([
             decryptString(file.originalName, fileKey, file.nameIv),
             decryptString(file.mimeType, fileKey, file.mimeIv),
@@ -73,7 +77,9 @@ export function ShareDownload() {
       setRequiresPassword(false);
 
       try {
-        const fileKey = await importKey(file.encryptedKey);
+        const rawKey = getRawKeyFromHash();
+        if (!rawKey) throw new Error('No key in URL');
+        const fileKey = await importKey(rawKey);
         const [name, mime] = await Promise.all([
           decryptString(file.originalName, fileKey, file.nameIv),
           decryptString(file.mimeType, fileKey, file.mimeIv),
@@ -98,7 +104,9 @@ export function ShareDownload() {
 
       const encryptedBuffer = response.data;
       const ivFromHeader = response.headers['x-iv'];
-      const fileKey = await importKey(fileInfo.encryptedKey);
+      const rawKey = getRawKeyFromHash();
+      if (!rawKey) throw new Error('Kalit URL da topilmadi');
+      const fileKey = await importKey(rawKey);
 
       const decryptedBuffer = await decryptFile(encryptedBuffer, fileKey, ivFromHeader || fileInfo.iv);
 

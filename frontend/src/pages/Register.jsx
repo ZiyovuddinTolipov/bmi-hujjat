@@ -4,6 +4,7 @@ import { Mail, Lock, Eye, EyeOff, Shield, Zap, KeyRound } from 'lucide-react';
 import { clsx } from 'clsx';
 import { authApi } from '../lib/api';
 import { useAuthStore } from '../hooks/useAuth';
+import { storeWrappingKeyFromPassword } from '../lib/crypto';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
 import toast from 'react-hot-toast';
@@ -138,7 +139,10 @@ export function Register() {
     setIsLoading(true);
     try {
       const response = await authApi.register({ email: form.email, password: form.password });
-      const { user, accessToken, refreshToken } = response.data;
+      const { user, accessToken, refreshToken, keySalt } = response.data;
+      if (keySalt) {
+        await storeWrappingKeyFromPassword(form.password, keySalt);
+      }
       login(user, accessToken, refreshToken);
       navigate('/dashboard');
       toast.success('Akkount yaratildi! Fayllar\'ga xush kelibsiz.');

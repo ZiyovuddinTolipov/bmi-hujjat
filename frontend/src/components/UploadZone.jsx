@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { Upload, X, FileIcon, CheckCircle2, AlertCircle, Lock, ShieldCheck } from 'lucide-react';
 import { clsx } from 'clsx';
-import { generateFileKey, encryptFile, encryptString, exportKey, wrapKey, formatBytes } from '../lib/crypto';
+import { generateFileKey, encryptFile, encryptString, exportKey, wrapKey, getSessionWrappingKey, formatBytes } from '../lib/crypto';
 import { filesApi } from '../lib/api';
 import { useAuthStore } from '../hooks/useAuth';
 import toast from 'react-hot-toast';
@@ -144,8 +144,16 @@ export function UploadZone({ onUploadComplete, userPassword }) {
         fileKey
       );
 
-      // Export the file key as base64 (stored on server for authenticated download)
-      const exportedKey = await exportKey(fileKey);
+      const wrappingKey = await getSessionWrappingKey();
+      let encryptedKeyValue, keyIvValue;
+      if (wrappingKey) {
+        const { wrappedKey, iv: keyIv } = await wrapKey(fileKey, wrappingKey);
+        encryptedKeyValue = wrappedKey;
+        keyIvValue = keyIv;
+      } else {
+        encryptedKeyValue = await exportKey(fileKey);
+        keyIvValue = null;
+      }
 
       updateItem(id, { status: 'uploading', progress: 0 });
 
@@ -153,7 +161,8 @@ export function UploadZone({ onUploadComplete, userPassword }) {
       const formData = new FormData();
       const encryptedBlob = new Blob([encryptedBuffer], { type: 'application/octet-stream' });
       formData.append('file', encryptedBlob, 'encrypted.enc');
-      formData.append('encryptedKey', exportedKey);
+      formData.append('encryptedKey', encryptedKeyValue);
+      if (keyIvValue) formData.append('keyIv', keyIvValue);
       formData.append('iv', iv);
       formData.append('originalName', encryptedName);
       formData.append('nameIv', nameIv);

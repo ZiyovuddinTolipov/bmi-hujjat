@@ -245,6 +245,36 @@ export function base64ToBuffer(base64) {
   return bytes;
 }
 
+const WK_SESSION_KEY = 'fayllar_wk';
+
+export async function importWrappingKey(base64) {
+  const raw = base64ToBuffer(base64);
+  return crypto.subtle.importKey(
+    'raw',
+    raw,
+    { name: 'AES-GCM', length: AES_KEY_LENGTH },
+    true,
+    ['wrapKey', 'unwrapKey']
+  );
+}
+
+export async function storeWrappingKeyFromPassword(password, keySaltBase64) {
+  const salt = base64ToBuffer(keySaltBase64);
+  const key = await deriveKey(password, salt);
+  const raw = await exportKey(key);
+  sessionStorage.setItem(WK_SESSION_KEY, raw);
+}
+
+export async function getSessionWrappingKey() {
+  const raw = sessionStorage.getItem(WK_SESSION_KEY);
+  if (!raw) return null;
+  return importWrappingKey(raw);
+}
+
+export function clearSessionWrappingKey() {
+  sessionStorage.removeItem(WK_SESSION_KEY);
+}
+
 /**
  * Format bytes into human-readable string
  * @param {number} bytes

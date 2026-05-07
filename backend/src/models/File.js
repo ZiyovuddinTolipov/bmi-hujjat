@@ -47,6 +47,10 @@ const fileSchema = new mongoose.Schema(
       required: true,
       // IV used to encrypt the mime type
     },
+    keyIv: {
+      type: String,
+      // IV used when wrapping the file key — present only on new files
+    },
     checksum: {
       type: String,
       // SHA-256 of the encrypted file for integrity check
@@ -103,14 +107,12 @@ const shareLinkSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
-    // The encrypted file key re-encrypted for anonymous access
+    // Kept for legacy share links only — new shares put key in URL hash
     encryptedKey: {
       type: String,
-      required: true,
     },
     iv: {
       type: String,
-      required: true,
     },
   },
   {
