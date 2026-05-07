@@ -2,6 +2,26 @@ import { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { clsx } from 'clsx';
 
+// Track whether the pointer went down on the overlay itself so that a click
+// which started inside the modal (e.g. the button that opened it) but whose
+// mouseup lands on the overlay does NOT close the modal.
+function useOverlayClickGuard(overlayRef, onClose) {
+  const mouseDownOnOverlay = useRef(false);
+
+  const handleMouseDown = (e) => {
+    mouseDownOnOverlay.current = e.target === overlayRef.current;
+  };
+
+  const handleClick = (e) => {
+    if (mouseDownOnOverlay.current && e.target === overlayRef.current) {
+      onClose();
+    }
+    mouseDownOnOverlay.current = false;
+  };
+
+  return { handleMouseDown, handleClick };
+}
+
 const sizes = {
   sm: 'max-w-sm',
   md: 'max-w-md',
@@ -11,6 +31,7 @@ const sizes = {
 
 export function Modal({ isOpen, onClose, title, children, size = 'md' }) {
   const overlayRef = useRef(null);
+  const { handleMouseDown, handleClick } = useOverlayClickGuard(overlayRef, onClose);
 
   useEffect(() => {
     const handleEsc = (e) => {
@@ -32,9 +53,8 @@ export function Modal({ isOpen, onClose, title, children, size = 'md' }) {
     <div
       ref={overlayRef}
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
-      onClick={(e) => {
-        if (e.target === overlayRef.current) onClose();
-      }}
+      onMouseDown={handleMouseDown}
+      onClick={handleClick}
     >
       {/* Backdrop */}
       <div className="absolute inset-0 bg-black/70 backdrop-blur-sm animate-fade-in" />
